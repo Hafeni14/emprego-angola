@@ -1,0 +1,1942 @@
+<!DOCTYPE html>
+<html lang="pt-AO">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>EmpregoJovem AO</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cabinet+Grotesk:wght@300;400;500;700;800;900&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+/* ═══════════════════════════════════════
+   EMPREGO JOVEM AO — NÍVEL STARTUP
+   Stack: MVC + JWT + REST API Simulated
+   Design: Editorial Bold · Angola 🇦🇴
+═══════════════════════════════════════ */
+:root {
+  --bg: #F5F2EC;
+  --bg2: #EDE9E0;
+  --ink: #0D0D0D;
+  --ink2: #1A1A1A;
+  --ink3: #2A2A2A;
+  --sub: #6B6B6B;
+  --sub2: #9A9A9A;
+  --accent: #1A472A;
+  --accent2: #2D6A4F;
+  --lime: #4CAF50;
+  --lime-l: #E8F5E9;
+  --gold: #C8992A;
+  --gold-l: #FFF8E7;
+  --red: #C0392B;
+  --red-l: #FDECEA;
+  --blue: #1565C0;
+  --blue-l: #E3F2FD;
+  --border: rgba(13,13,13,0.1);
+  --border2: rgba(13,13,13,0.18);
+  --card: #FFFFFF;
+  --card2: #FAF8F4;
+  --shadow: 0 1px 3px rgba(0,0,0,0.08), 0 4px 16px rgba(0,0,0,0.06);
+  --shadow-lg: 0 8px 32px rgba(0,0,0,0.12), 0 2px 8px rgba(0,0,0,0.06);
+  --r: 12px;
+  --r-sm: 8px;
+  --font-d: 'Instrument Serif', Georgia, serif;
+  --font-b: 'Cabinet Grotesk', system-ui, sans-serif;
+  --ease: cubic-bezier(0.16,1,0.3,1);
+}
+
+*, *::before, *::after { margin:0; padding:0; box-sizing:border-box; }
+html { scroll-behavior:smooth; font-size:16px; }
+
+body {
+  font-family: var(--font-b);
+  background: var(--bg);
+  color: var(--ink);
+  line-height: 1.5;
+  overflow-x: hidden;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* ═══════ TOAST SYSTEM ═══════ */
+#toastContainer {
+  position:fixed; top:1.5rem; right:1.5rem; z-index:9999;
+  display:flex; flex-direction:column; gap:0.5rem;
+}
+.toast {
+  background:var(--ink); color:#fff;
+  padding:12px 18px; border-radius:var(--r-sm);
+  font-size:0.85rem; font-weight:500;
+  display:flex; align-items:center; gap:10px;
+  box-shadow:var(--shadow-lg);
+  animation:toastIn 0.3s var(--ease);
+  max-width:340px;
+}
+.toast.success { background:var(--accent); }
+.toast.error { background:var(--red); }
+.toast.warning { background:var(--gold); color:var(--ink); }
+@keyframes toastIn { from{opacity:0;transform:translateX(20px);} to{opacity:1;transform:translateX(0);} }
+
+/* ═══════ LOADER ═══════ */
+#loader {
+  position:fixed; inset:0;
+  background:var(--ink);
+  display:flex; flex-direction:column; align-items:center; justify-content:center;
+  z-index:8000; gap:2rem;
+  transition:opacity 0.5s var(--ease), visibility 0.5s;
+}
+#loader.out { opacity:0; visibility:hidden; }
+.loader-wordmark {
+  font-family:var(--font-d);
+  font-size:2.5rem; font-style:italic;
+  color:#fff; letter-spacing:-0.02em;
+}
+.loader-wordmark span { color:#4CAF50; }
+.loader-bar-wrap { width:200px; height:1.5px; background:rgba(255,255,255,0.15); border-radius:2px; overflow:hidden; }
+.loader-bar-inner { height:100%; background:linear-gradient(90deg,#4CAF50,#C8992A); border-radius:2px; width:0%; transition:width 0.08s linear; }
+.loader-sub { font-size:0.72rem; color:rgba(255,255,255,0.4); letter-spacing:0.12em; text-transform:uppercase; }
+
+/* ═══════ AUTH SCREENS ═══════ */
+#authScreen {
+  display:none; position:fixed; inset:0;
+  background:var(--bg);
+  z-index:5000;
+  overflow-y:auto;
+}
+#authScreen.visible { display:flex; }
+.auth-wrap {
+  display:grid; grid-template-columns:1fr 1fr;
+  min-height:100vh; width:100%;
+}
+.auth-left {
+  background:var(--ink2);
+  display:flex; flex-direction:column;
+  justify-content:space-between;
+  padding:3rem;
+  position:relative; overflow:hidden;
+}
+.auth-left::before {
+  content:''; position:absolute;
+  width:600px; height:600px;
+  border-radius:50%;
+  background:radial-gradient(circle,rgba(76,175,80,0.12),transparent 70%);
+  right:-200px; bottom:-200px;
+  pointer-events:none;
+}
+.auth-brand {
+  font-family:var(--font-d);
+  font-size:1.6rem; font-style:italic;
+  color:#fff; letter-spacing:-0.02em;
+}
+.auth-brand span { color:#4CAF50; }
+.auth-hero-text { position:relative; z-index:2; }
+.auth-hero-text h2 {
+  font-family:var(--font-d);
+  font-size:clamp(2.2rem,4vw,3.5rem);
+  font-weight:400; font-style:italic;
+  color:#fff; line-height:1.1;
+  letter-spacing:-0.03em; margin-bottom:1.5rem;
+}
+.auth-hero-text h2 em { color:#4CAF50; font-style:italic; }
+.auth-hero-text p { color:rgba(255,255,255,0.5); font-size:0.92rem; font-weight:300; max-width:340px; line-height:1.7; }
+.auth-stats { display:grid; grid-template-columns:1fr 1fr 1fr; gap:1rem; position:relative; z-index:2; }
+.auth-stat { text-align:center; }
+.auth-stat-num { font-family:var(--font-d); font-size:2rem; font-style:italic; color:#4CAF50; line-height:1; }
+.auth-stat-label { font-size:0.7rem; color:rgba(255,255,255,0.4); text-transform:uppercase; letter-spacing:0.08em; margin-top:3px; }
+
+.auth-right {
+  display:flex; align-items:center; justify-content:center;
+  padding:3rem; background:var(--bg);
+}
+.auth-form-wrap { width:100%; max-width:420px; }
+.auth-tabs { display:flex; gap:0; margin-bottom:2.5rem; border-bottom:1px solid var(--border2); }
+.auth-tab {
+  font-family:var(--font-b); font-size:0.88rem; font-weight:600;
+  color:var(--sub); background:none; border:none;
+  padding:0.75rem 0; margin-right:2rem; cursor:pointer;
+  border-bottom:2px solid transparent; margin-bottom:-1px;
+  transition:all 0.2s;
+}
+.auth-tab.active { color:var(--ink); border-bottom-color:var(--ink); }
+.auth-form { display:none; flex-direction:column; gap:1.25rem; }
+.auth-form.active { display:flex; animation:slideUp 0.3s var(--ease); }
+@keyframes slideUp { from{opacity:0;transform:translateY(10px);} to{opacity:1;transform:translateY(0);} }
+.form-label {
+  display:block; font-size:0.72rem; font-weight:700;
+  color:var(--sub); text-transform:uppercase; letter-spacing:0.07em;
+  margin-bottom:6px;
+}
+.form-input, .form-select, .form-textarea {
+  width:100%; padding:12px 14px;
+  background:var(--card); border:1px solid var(--border2);
+  border-radius:var(--r-sm); color:var(--ink);
+  font-family:var(--font-b); font-size:0.9rem;
+  outline:none; transition:border-color 0.2s, box-shadow 0.2s;
+}
+.form-input:focus, .form-select:focus, .form-textarea:focus {
+  border-color:var(--accent2); box-shadow:0 0 0 3px rgba(45,106,79,0.1);
+}
+.form-select option { background:var(--card); }
+.form-textarea { resize:vertical; min-height:100px; }
+.form-row { display:grid; grid-template-columns:1fr 1fr; gap:1rem; }
+.form-row-3 { display:grid; grid-template-columns:1fr 1fr 1fr; gap:0.75rem; }
+.user-type-select { display:grid; grid-template-columns:1fr 1fr; gap:0.75rem; }
+.uts-option {
+  border:1.5px solid var(--border2); border-radius:var(--r);
+  padding:1rem; cursor:pointer; transition:all 0.2s; text-align:center;
+}
+.uts-option.selected { border-color:var(--accent2); background:var(--lime-l); }
+.uts-option-icon { font-size:1.5rem; margin-bottom:0.4rem; }
+.uts-option-label { font-size:0.8rem; font-weight:700; color:var(--ink); }
+.uts-option-sub { font-size:0.7rem; color:var(--sub); margin-top:2px; }
+.btn-primary {
+  font-family:var(--font-b); font-weight:700; font-size:0.9rem;
+  background:var(--ink); color:#fff;
+  border:none; padding:13px 24px; border-radius:var(--r-sm);
+  cursor:pointer; transition:all 0.2s; width:100%; letter-spacing:0.01em;
+}
+.btn-primary:hover { background:var(--ink3); transform:translateY(-1px); box-shadow:var(--shadow); }
+.btn-primary:active { transform:translateY(0); }
+.btn-primary.loading { opacity:0.7; pointer-events:none; }
+.auth-divider {
+  text-align:center; font-size:0.75rem; color:var(--sub2);
+  position:relative; margin:0.25rem 0;
+}
+.auth-divider::before, .auth-divider::after {
+  content:''; position:absolute; top:50%;
+  width:40%; height:1px; background:var(--border);
+}
+.auth-divider::before { left:0; }
+.auth-divider::after { right:0; }
+
+/* ═══════ APP LAYOUT ═══════ */
+#app { display:none; }
+#app.visible { display:flex; min-height:100vh; }
+
+.app-sidebar {
+  width:260px; background:var(--card);
+  border-right:1px solid var(--border);
+  display:flex; flex-direction:column;
+  position:fixed; top:0; bottom:0; left:0;
+  z-index:100; overflow-y:auto;
+  transition:transform 0.3s var(--ease);
+}
+.sidebar-header {
+  padding:1.5rem 1.25rem 1rem;
+  border-bottom:1px solid var(--border);
+}
+.sidebar-brand {
+  font-family:var(--font-d); font-size:1.25rem; font-style:italic;
+  color:var(--ink); letter-spacing:-0.02em; cursor:pointer;
+}
+.sidebar-brand span { color:var(--accent2); }
+.sidebar-user {
+  margin-top:1rem; padding:0.75rem;
+  background:var(--bg2); border-radius:var(--r-sm);
+  display:flex; align-items:center; gap:10px;
+}
+.sidebar-avatar {
+  width:36px; height:36px; border-radius:50%;
+  background:linear-gradient(135deg,var(--accent),var(--accent2));
+  display:flex; align-items:center; justify-content:center;
+  font-weight:800; font-size:0.85rem; color:#fff; flex-shrink:0;
+}
+.sidebar-user-info { flex:1; min-width:0; }
+.sidebar-user-name { font-size:0.85rem; font-weight:700; color:var(--ink); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.sidebar-user-role { font-size:0.68rem; color:var(--sub); text-transform:uppercase; letter-spacing:0.06em; }
+
+.sidebar-nav { flex:1; padding:1rem 0.75rem; }
+.nav-section-label {
+  font-size:0.62rem; font-weight:800; color:var(--sub2);
+  text-transform:uppercase; letter-spacing:0.12em;
+  padding:0.5rem 0.5rem 0.35rem; display:block;
+}
+.nav-link {
+  display:flex; align-items:center; gap:10px;
+  padding:9px 12px; border-radius:var(--r-sm);
+  font-size:0.85rem; font-weight:500; color:var(--sub);
+  cursor:pointer; transition:all 0.15s;
+  text-decoration:none; margin-bottom:2px;
+}
+.nav-link:hover { background:var(--bg2); color:var(--ink); }
+.nav-link.active { background:var(--ink); color:#fff; font-weight:700; }
+.nav-link-icon { width:18px; text-align:center; font-size:0.9rem; flex-shrink:0; }
+.nav-link-badge {
+  margin-left:auto; background:var(--red);
+  color:#fff; font-size:0.62rem; font-weight:800;
+  padding:2px 7px; border-radius:100px;
+}
+.nav-link.active .nav-link-badge { background:#fff; color:var(--ink); }
+
+.sidebar-bottom { padding:0.75rem; border-top:1px solid var(--border); }
+.premium-banner {
+  background:linear-gradient(135deg,var(--accent),var(--accent2));
+  border-radius:var(--r); padding:1rem; margin-bottom:0.75rem;
+  cursor:pointer; transition:transform 0.2s;
+}
+.premium-banner:hover { transform:scale(1.02); }
+.premium-banner p { font-size:0.75rem; color:rgba(255,255,255,0.8); margin-bottom:0.5rem; }
+.premium-banner strong { font-size:0.88rem; color:#fff; display:block; margin-bottom:0.25rem; }
+.premium-cta {
+  font-size:0.7rem; font-weight:800; color:var(--accent);
+  background:#fff; border-radius:5px; padding:4px 10px; display:inline-block;
+}
+.btn-logout {
+  width:100%; font-family:var(--font-b); font-size:0.82rem; font-weight:600;
+  color:var(--sub); background:var(--bg2); border:none;
+  border-radius:var(--r-sm); padding:9px; cursor:pointer; transition:all 0.2s;
+}
+.btn-logout:hover { background:var(--red-l); color:var(--red); }
+
+/* ═══════ MAIN ═══════ */
+.app-main { margin-left:260px; flex:1; min-height:100vh; overflow-x:hidden; }
+.app-topbar {
+  position:sticky; top:0; z-index:90;
+  background:rgba(245,242,236,0.92); backdrop-filter:blur(20px);
+  border-bottom:1px solid var(--border);
+  padding:0 2rem; height:60px;
+  display:flex; align-items:center; justify-content:space-between;
+}
+.topbar-left { display:flex; align-items:center; gap:1rem; }
+.topbar-title { font-size:1rem; font-weight:800; color:var(--ink); }
+.topbar-breadcrumb { font-size:0.8rem; color:var(--sub); }
+.topbar-right { display:flex; align-items:center; gap:1rem; }
+.topbar-search {
+  display:flex; align-items:center; gap:8px;
+  background:var(--card); border:1px solid var(--border2);
+  border-radius:100px; padding:7px 14px;
+}
+.topbar-search input {
+  background:none; border:none; outline:none;
+  font-family:var(--font-b); font-size:0.82rem;
+  color:var(--ink); width:180px;
+}
+.topbar-search input::placeholder { color:var(--sub2); }
+.topbar-notif {
+  position:relative; width:36px; height:36px; border-radius:50%;
+  background:var(--card); border:1px solid var(--border2);
+  display:flex; align-items:center; justify-content:center;
+  cursor:pointer; transition:all 0.2s; font-size:0.95rem;
+}
+.topbar-notif:hover { background:var(--bg2); }
+.notif-dot {
+  position:absolute; top:6px; right:6px;
+  width:8px; height:8px; border-radius:50%;
+  background:var(--red); border:2px solid var(--bg);
+}
+.hamburger-btn {
+  display:none; background:none; border:none;
+  cursor:pointer; font-size:1.2rem;
+}
+
+/* ═══════ SCREENS ═══════ */
+.screen { display:none; padding:2rem; animation:screenIn 0.3s var(--ease); }
+.screen.active { display:block; }
+@keyframes screenIn { from{opacity:0;transform:translateY(8px);} to{opacity:1;transform:translateY(0);} }
+
+/* ═══════ DASHBOARD ═══════ */
+.dash-header { margin-bottom:2rem; }
+.dash-greeting { font-family:var(--font-d); font-size:clamp(1.6rem,3vw,2.2rem); font-style:italic; font-weight:400; color:var(--ink); letter-spacing:-0.02em; }
+.dash-greeting em { color:var(--accent2); }
+.dash-sub { color:var(--sub); font-size:0.9rem; margin-top:0.25rem; }
+
+.kpi-grid { display:grid; grid-template-columns:repeat(4,1fr); gap:1rem; margin-bottom:1.5rem; }
+.kpi-card {
+  background:var(--card); border:1px solid var(--border);
+  border-radius:var(--r); padding:1.25rem;
+  transition:all 0.25s; position:relative; overflow:hidden;
+}
+.kpi-card:hover { box-shadow:var(--shadow); transform:translateY(-2px); }
+.kpi-card::after {
+  content:''; position:absolute;
+  bottom:0; left:0; right:0; height:2.5px;
+  background:var(--accent2); transform:scaleX(0);
+  transition:transform 0.3s; transform-origin:left;
+}
+.kpi-card:hover::after { transform:scaleX(1); }
+.kpi-icon { font-size:1.3rem; margin-bottom:0.75rem; }
+.kpi-val {
+  font-family:var(--font-d); font-size:2rem; font-style:italic;
+  font-weight:400; color:var(--ink); letter-spacing:-0.04em; line-height:1;
+}
+.kpi-label { font-size:0.72rem; color:var(--sub); margin-top:0.3rem; text-transform:uppercase; letter-spacing:0.06em; }
+.kpi-trend { font-size:0.72rem; margin-top:0.5rem; font-weight:600; }
+.kpi-trend.up { color:var(--lime); }
+.kpi-trend.down { color:var(--red); }
+
+.dash-grid { display:grid; grid-template-columns:1.6fr 1fr; gap:1.25rem; margin-bottom:1.25rem; }
+.dash-card {
+  background:var(--card); border:1px solid var(--border);
+  border-radius:var(--r); padding:1.5rem;
+}
+.dash-card-header { display:flex; justify-content:space-between; align-items:center; margin-bottom:1.25rem; }
+.dash-card-title { font-size:0.9rem; font-weight:800; color:var(--ink); }
+.dash-card-sub { font-size:0.75rem; color:var(--sub); margin-top:1px; }
+.chart-wrap { position:relative; height:240px; }
+
+/* Activity feed */
+.activity-feed { display:flex; flex-direction:column; gap:0; }
+.activity-item {
+  display:flex; align-items:flex-start; gap:0.75rem;
+  padding:0.85rem 0; border-bottom:1px solid var(--border);
+}
+.activity-item:last-child { border-bottom:none; }
+.activity-dot {
+  width:8px; height:8px; border-radius:50%; flex-shrink:0;
+  margin-top:6px;
+}
+.ad-green { background:var(--lime); }
+.ad-gold { background:var(--gold); }
+.ad-blue { background:var(--blue); }
+.ad-red { background:var(--red); }
+.activity-text { font-size:0.82rem; color:var(--ink); line-height:1.4; }
+.activity-text strong { font-weight:700; }
+.activity-time { font-size:0.7rem; color:var(--sub2); margin-top:2px; }
+
+/* ═══════ JOBS SCREEN ═══════ */
+.jobs-toolbar {
+  display:flex; gap:1rem; align-items:center; flex-wrap:wrap;
+  margin-bottom:1.5rem;
+}
+.jobs-search {
+  flex:1; min-width:200px;
+  display:flex; align-items:center; gap:8px;
+  background:var(--card); border:1px solid var(--border2);
+  border-radius:var(--r-sm); padding:10px 14px;
+}
+.jobs-search input {
+  background:none; border:none; outline:none;
+  font-family:var(--font-b); font-size:0.88rem; color:var(--ink); width:100%;
+}
+.jobs-search input::placeholder { color:var(--sub2); }
+.filter-select {
+  background:var(--card); border:1px solid var(--border2);
+  border-radius:var(--r-sm); padding:10px 12px;
+  font-family:var(--font-b); font-size:0.85rem; color:var(--ink);
+  outline:none; cursor:pointer; min-width:130px;
+}
+.btn-action {
+  font-family:var(--font-b); font-size:0.82rem; font-weight:700;
+  background:var(--ink); color:#fff;
+  border:none; padding:10px 18px; border-radius:var(--r-sm);
+  cursor:pointer; transition:all 0.2s; white-space:nowrap; display:flex; align-items:center; gap:6px;
+}
+.btn-action:hover { background:var(--ink3); transform:translateY(-1px); }
+.btn-outline {
+  font-family:var(--font-b); font-size:0.82rem; font-weight:700;
+  background:transparent; color:var(--ink);
+  border:1.5px solid var(--border2); padding:10px 18px; border-radius:var(--r-sm);
+  cursor:pointer; transition:all 0.2s; display:flex; align-items:center; gap:6px;
+}
+.btn-outline:hover { border-color:var(--ink); background:var(--bg2); }
+
+.jobs-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(320px,1fr)); gap:1rem; }
+.job-card {
+  background:var(--card); border:1px solid var(--border);
+  border-radius:var(--r); padding:1.25rem;
+  transition:all 0.25s; cursor:pointer; position:relative;
+}
+.job-card:hover { border-color:var(--border2); box-shadow:var(--shadow); transform:translateY(-2px); }
+.job-card.featured { border-color:var(--gold); border-width:1.5px; }
+.job-card.featured::before {
+  content:'DESTAQUE'; position:absolute; top:0; right:1rem;
+  background:var(--gold); color:var(--ink);
+  font-size:0.6rem; font-weight:800; letter-spacing:0.1em;
+  padding:3px 8px; border-radius:0 0 6px 6px;
+}
+.job-header { display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:0.75rem; }
+.job-company-logo {
+  width:44px; height:44px; border-radius:10px;
+  background:var(--bg2); border:1px solid var(--border);
+  display:flex; align-items:center; justify-content:center;
+  font-weight:900; font-size:1rem; color:var(--accent);
+  flex-shrink:0;
+}
+.job-type-badge {
+  font-size:0.65rem; font-weight:800; padding:3px 9px;
+  border-radius:100px; text-transform:uppercase; letter-spacing:0.06em;
+}
+.jt-efectivo { background:var(--lime-l); color:var(--accent); }
+.jt-estagio { background:var(--gold-l); color:var(--gold); }
+.jt-prazo { background:var(--blue-l); color:var(--blue); }
+.jt-part { background:var(--bg2); color:var(--sub); }
+.job-title { font-size:1rem; font-weight:800; color:var(--ink); margin-bottom:0.25rem; }
+.job-company { font-size:0.82rem; color:var(--sub); }
+.job-meta { display:flex; gap:0.75rem; flex-wrap:wrap; margin:0.75rem 0; }
+.job-meta-item { display:flex; align-items:center; gap:4px; font-size:0.75rem; color:var(--sub); }
+.job-salary { font-size:0.9rem; font-weight:800; color:var(--accent); margin-bottom:0.75rem; }
+.job-tags { display:flex; gap:0.4rem; flex-wrap:wrap; margin-bottom:1rem; }
+.job-tag {
+  font-size:0.65rem; font-weight:600; padding:3px 8px;
+  background:var(--bg2); color:var(--sub);
+  border-radius:4px;
+}
+.job-footer { display:flex; justify-content:space-between; align-items:center; }
+.job-date { font-size:0.72rem; color:var(--sub2); }
+.btn-apply {
+  font-family:var(--font-b); font-size:0.78rem; font-weight:800;
+  background:var(--ink); color:#fff;
+  border:none; padding:8px 16px; border-radius:var(--r-sm);
+  cursor:pointer; transition:all 0.2s;
+}
+.btn-apply:hover { background:var(--accent); }
+.btn-applied {
+  font-size:0.78rem; font-weight:700;
+  color:var(--lime); display:flex; align-items:center; gap:4px;
+}
+
+.empty-state {
+  text-align:center; padding:4rem 2rem;
+  background:var(--card); border:1px solid var(--border);
+  border-radius:var(--r);
+}
+.empty-icon { font-size:3rem; margin-bottom:1rem; }
+.empty-title { font-family:var(--font-d); font-size:1.3rem; font-style:italic; color:var(--ink); margin-bottom:0.5rem; }
+.empty-sub { font-size:0.85rem; color:var(--sub); }
+
+/* ═══════ POST JOB SCREEN ═══════ */
+.screen-header { margin-bottom:2rem; display:flex; justify-content:space-between; align-items:flex-end; }
+.screen-title-label { font-size:0.7rem; font-weight:800; color:var(--sub2); text-transform:uppercase; letter-spacing:0.1em; margin-bottom:0.4rem; }
+.screen-title { font-family:var(--font-d); font-size:2rem; font-style:italic; font-weight:400; color:var(--ink); letter-spacing:-0.03em; }
+.form-card {
+  background:var(--card); border:1px solid var(--border);
+  border-radius:var(--r); padding:2rem; margin-bottom:1.5rem;
+}
+.form-card-title {
+  font-size:0.82rem; font-weight:800; color:var(--ink);
+  text-transform:uppercase; letter-spacing:0.07em;
+  margin-bottom:1.25rem; padding-bottom:0.75rem;
+  border-bottom:1px solid var(--border);
+  display:flex; align-items:center; gap:8px;
+}
+.form-grid { display:grid; grid-template-columns:1fr 1fr; gap:1rem; }
+.form-grid-3 { display:grid; grid-template-columns:1fr 1fr 1fr; gap:1rem; }
+.form-full { grid-column:1/-1; }
+.form-group { display:flex; flex-direction:column; gap:5px; }
+.char-count { font-size:0.7rem; color:var(--sub2); text-align:right; margin-top:3px; }
+
+/* ═══════ APPLICATIONS SCREEN ═══════ */
+.apps-table { background:var(--card); border:1px solid var(--border); border-radius:var(--r); overflow:hidden; }
+.apps-table-header { display:grid; grid-template-columns:2.5fr 1.5fr 1fr 1fr 1fr; gap:1rem; padding:0.75rem 1.25rem; background:var(--bg2); }
+.ath { font-size:0.68rem; font-weight:800; color:var(--sub2); text-transform:uppercase; letter-spacing:0.08em; }
+.apps-table-row { display:grid; grid-template-columns:2.5fr 1.5fr 1fr 1fr 1fr; gap:1rem; padding:1rem 1.25rem; border-top:1px solid var(--border); align-items:center; transition:background 0.15s; }
+.apps-table-row:hover { background:var(--bg2); }
+.atd { font-size:0.85rem; color:var(--ink); }
+.app-candidate { display:flex; align-items:center; gap:10px; }
+.cand-avatar {
+  width:34px; height:34px; border-radius:50%;
+  display:flex; align-items:center; justify-content:center;
+  font-size:0.75rem; font-weight:800; color:#fff; flex-shrink:0;
+}
+.cand-name { font-size:0.85rem; font-weight:700; color:var(--ink); }
+.cand-city { font-size:0.72rem; color:var(--sub); }
+.status-badge {
+  display:inline-flex; align-items:center; gap:4px;
+  font-size:0.68rem; font-weight:800; padding:3px 9px;
+  border-radius:100px; text-transform:uppercase; letter-spacing:0.04em;
+}
+.sb-pending { background:var(--gold-l); color:var(--gold); }
+.sb-approved { background:var(--lime-l); color:var(--accent); }
+.sb-rejected { background:var(--red-l); color:var(--red); }
+.sb-interview { background:var(--blue-l); color:var(--blue); }
+.app-actions { display:flex; gap:0.4rem; }
+.btn-xs {
+  font-size:0.68rem; font-weight:800; padding:4px 10px; border-radius:6px;
+  border:none; cursor:pointer; transition:all 0.15s;
+}
+.bx-approve { background:var(--lime-l); color:var(--accent); }
+.bx-approve:hover { background:var(--lime); color:#fff; }
+.bx-reject { background:var(--red-l); color:var(--red); }
+.bx-reject:hover { background:var(--red); color:#fff; }
+.bx-interview { background:var(--blue-l); color:var(--blue); }
+.bx-interview:hover { background:var(--blue); color:#fff; }
+
+/* ═══════ PROFILE SCREEN ═══════ */
+.profile-hero {
+  background:linear-gradient(135deg,var(--accent),var(--accent2));
+  border-radius:var(--r); padding:2rem; margin-bottom:1.5rem;
+  position:relative; overflow:hidden;
+}
+.profile-hero::before {
+  content:''; position:absolute;
+  width:300px; height:300px; border-radius:50%;
+  background:rgba(255,255,255,0.05);
+  right:-100px; top:-100px;
+}
+.profile-avatar-large {
+  width:72px; height:72px; border-radius:50%;
+  background:rgba(255,255,255,0.2);
+  display:flex; align-items:center; justify-content:center;
+  font-size:1.8rem; font-weight:900; color:#fff;
+  margin-bottom:1rem; border:3px solid rgba(255,255,255,0.3);
+}
+.profile-name { font-family:var(--font-d); font-size:1.8rem; font-style:italic; color:#fff; font-weight:400; letter-spacing:-0.03em; margin-bottom:0.25rem; }
+.profile-role { font-size:0.82rem; color:rgba(255,255,255,0.7); }
+.profile-badges { display:flex; gap:0.5rem; margin-top:1rem; flex-wrap:wrap; }
+.profile-badge {
+  font-size:0.7rem; font-weight:700; padding:4px 10px;
+  background:rgba(255,255,255,0.15); color:#fff;
+  border-radius:100px; backdrop-filter:blur(10px);
+}
+.profile-grid { display:grid; grid-template-columns:1.2fr 1fr; gap:1.25rem; }
+.profile-card {
+  background:var(--card); border:1px solid var(--border);
+  border-radius:var(--r); padding:1.5rem;
+}
+.profile-card-title { font-size:0.82rem; font-weight:800; color:var(--ink); text-transform:uppercase; letter-spacing:0.07em; margin-bottom:1.25rem; display:flex; align-items:center; gap:8px; }
+.skill-pills { display:flex; flex-wrap:wrap; gap:0.5rem; }
+.skill-pill {
+  font-size:0.78rem; font-weight:600; padding:6px 12px;
+  background:var(--bg2); color:var(--ink);
+  border-radius:100px; border:1px solid var(--border);
+}
+.skill-pill.primary { background:var(--ink); color:#fff; border-color:var(--ink); }
+.completion-bar { height:6px; background:var(--bg2); border-radius:3px; overflow:hidden; margin-bottom:1rem; }
+.completion-fill { height:100%; border-radius:3px; background:linear-gradient(90deg,var(--accent),var(--lime)); }
+
+/* ═══════ DASHBOARD CHARTS ═══════ */
+.analytics-grid { display:grid; grid-template-columns:repeat(2,1fr); gap:1.25rem; }
+.analytics-card { background:var(--card); border:1px solid var(--border); border-radius:var(--r); padding:1.5rem; }
+.analytics-card.full { grid-column:1/-1; }
+.ac-header { display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:1.25rem; }
+.ac-title { font-size:0.88rem; font-weight:800; color:var(--ink); }
+.ac-sub { font-size:0.72rem; color:var(--sub); margin-top:2px; }
+.ac-val { font-family:var(--font-d); font-size:1.8rem; font-style:italic; color:var(--accent2); font-weight:400; }
+.chart-h { position:relative; height:220px; }
+.chart-h-sm { position:relative; height:180px; }
+
+/* ═══════ MODAL ═══════ */
+.modal-overlay {
+  position:fixed; inset:0;
+  background:rgba(13,13,13,0.5); backdrop-filter:blur(6px);
+  z-index:1000; display:none;
+  align-items:center; justify-content:center;
+  padding:1rem;
+}
+.modal-overlay.open { display:flex; animation:fadeIn 0.2s ease; }
+@keyframes fadeIn { from{opacity:0;} to{opacity:1;} }
+.modal {
+  background:var(--card); border-radius:var(--r);
+  padding:2rem; max-width:600px; width:100%;
+  max-height:90vh; overflow-y:auto;
+  animation:modalIn 0.3s var(--ease);
+  position:relative;
+}
+@keyframes modalIn { from{opacity:0;transform:translateY(20px) scale(0.97);} to{opacity:1;transform:translateY(0) scale(1);} }
+.modal-close {
+  position:absolute; top:1rem; right:1rem;
+  width:32px; height:32px; border-radius:50%;
+  background:var(--bg2); border:none;
+  cursor:pointer; font-size:1rem; display:flex; align-items:center; justify-content:center;
+  transition:background 0.2s;
+}
+.modal-close:hover { background:var(--border2); }
+.modal-title { font-family:var(--font-d); font-size:1.5rem; font-style:italic; color:var(--ink); margin-bottom:0.25rem; letter-spacing:-0.02em; }
+.modal-sub { font-size:0.82rem; color:var(--sub); margin-bottom:1.5rem; }
+
+/* ═══════ PLAN CARDS ═══════ */
+.plan-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:1rem; }
+.plan-card {
+  border:1.5px solid var(--border2); border-radius:var(--r);
+  padding:1.5rem; cursor:pointer; transition:all 0.25s; text-align:center;
+}
+.plan-card:hover { border-color:var(--accent2); transform:translateY(-3px); box-shadow:var(--shadow); }
+.plan-card.popular { border-color:var(--accent); background:var(--lime-l); }
+.plan-popular-badge { font-size:0.65rem; font-weight:800; background:var(--accent); color:#fff; padding:2px 8px; border-radius:3px; display:inline-block; margin-bottom:0.75rem; }
+.plan-name { font-weight:800; font-size:1rem; color:var(--ink); margin-bottom:0.25rem; }
+.plan-price { font-family:var(--font-d); font-size:2rem; font-style:italic; color:var(--ink); font-weight:400; }
+.plan-period { font-size:0.75rem; color:var(--sub); }
+.plan-features { text-align:left; margin:1rem 0; display:flex; flex-direction:column; gap:0.4rem; }
+.plan-feature { font-size:0.78rem; color:var(--sub); display:flex; align-items:center; gap:6px; }
+.plan-feature::before { content:'✓'; color:var(--lime); font-weight:900; flex-shrink:0; }
+
+/* ═══════ SECTION LABELS ═══════ */
+.section-label {
+  font-size:0.7rem; font-weight:800; color:var(--sub2);
+  text-transform:uppercase; letter-spacing:0.1em;
+  display:flex; align-items:center; gap:8px; margin-bottom:1rem;
+}
+.section-label::after { content:''; flex:1; height:1px; background:var(--border); }
+
+/* ═══════ RESPONSIVE ═══════ */
+@media (max-width:1024px) {
+  .kpi-grid { grid-template-columns:repeat(2,1fr); }
+  .dash-grid { grid-template-columns:1fr; }
+  .analytics-grid { grid-template-columns:1fr; }
+  .analytics-card.full { grid-column:1; }
+  .profile-grid { grid-template-columns:1fr; }
+  .plan-grid { grid-template-columns:1fr; }
+}
+@media (max-width:768px) {
+  .auth-wrap { grid-template-columns:1fr; }
+  .auth-left { display:none; }
+  .app-sidebar { transform:translateX(-100%); box-shadow:none; }
+  .app-sidebar.open { transform:translateX(0); box-shadow:var(--shadow-lg); }
+  .app-main { margin-left:0; }
+  .hamburger-btn { display:block; }
+  .screen { padding:1.25rem; }
+  .topbar-search { display:none; }
+  .kpi-grid { grid-template-columns:1fr 1fr; }
+  .apps-table-header, .apps-table-row { grid-template-columns:2fr 1fr 1fr; }
+  .apps-table-header .ath:nth-child(4),
+  .apps-table-header .ath:nth-child(5),
+  .apps-table-row .atd:nth-child(4),
+  .apps-table-row .atd:nth-child(5) { display:none; }
+  .form-grid, .form-grid-3, .form-row { grid-template-columns:1fr; }
+  .form-full { grid-column:1; }
+}
+
+/* ═══════ UTILITIES ═══════ */
+.flex { display:flex; } .flex-col { flex-direction:column; } .items-center { align-items:center; }
+.justify-between { justify-content:space-between; } .gap-1 { gap:0.5rem; } .gap-2 { gap:1rem; }
+.mt-1 { margin-top:0.5rem; } .mt-2 { margin-top:1rem; } .mt-3 { margin-top:1.5rem; }
+.mb-1 { margin-bottom:0.5rem; } .mb-2 { margin-bottom:1rem; } .mb-3 { margin-bottom:1.5rem; }
+.text-sub { color:var(--sub); font-size:0.82rem; }
+.text-bold { font-weight:800; }
+.text-sm { font-size:0.78rem; }
+.badge-new {
+  font-size:0.6rem; font-weight:900; padding:2px 7px; border-radius:4px;
+  background:var(--red); color:#fff; letter-spacing:0.06em; text-transform:uppercase;
+  margin-left:6px; animation:pulse 2s infinite;
+}
+@keyframes pulse { 0%,100%{opacity:1;} 50%{opacity:0.6;} }
+.divider { height:1px; background:var(--border); margin:1.5rem 0; }
+.tag-chip { font-size:0.68rem; font-weight:700; padding:3px 9px; background:var(--bg2); border-radius:4px; color:var(--sub); }
+</style>
+</head>
+<body>
+
+<!-- ═════ TOAST ═════ -->
+<div id="toastContainer"></div>
+
+<!-- ═════ LOADER ═════ -->
+<div id="loader">
+  <div class="loader-wordmark">Emprego<span>Jovem</span></div>
+  <div class="loader-bar-wrap"><div class="loader-bar-inner" id="loaderBar"></div></div>
+  <div class="loader-sub">A inicializar plataforma...</div>
+</div>
+
+<!-- ═════ AUTH ═════ -->
+<div id="authScreen">
+  <div class="auth-wrap">
+    <div class="auth-left">
+      <div class="auth-brand">Emprego<span>Jovem</span> AO</div>
+      <div class="auth-hero-text">
+        <h2>A plataforma que conecta<br><em>talento</em> a oportunidade.</h2>
+        <p>Empresas angolanas encontram os melhores jovens. Jovens encontram empregos reais, em segundos.</p>
+      </div>
+      <div class="auth-stats">
+        <div class="auth-stat"><div class="auth-stat-num">25+</div><div class="auth-stat-label">Jovens</div></div>
+        <div class="auth-stat"><div class="auth-stat-num">20</div><div class="auth-stat-label">Vagas</div></div>
+        <div class="auth-stat"><div class="auth-stat-num">68%</div><div class="auth-stat-label">Empregados</div></div>
+      </div>
+    </div>
+    <div class="auth-right">
+      <div class="auth-form-wrap">
+        <div class="auth-tabs">
+          <button class="auth-tab active" onclick="switchAuthTab('login')">Entrar</button>
+          <button class="auth-tab" onclick="switchAuthTab('register')">Criar Conta</button>
+        </div>
+        <!-- LOGIN -->
+        <form class="auth-form active" id="loginForm" onsubmit="handleLogin(event)">
+          <div>
+            <label class="form-label">Email</label>
+            <input class="form-input" type="email" id="loginEmail" placeholder="o.teu@email.com" required>
+          </div>
+          <div>
+            <label class="form-label">Palavra-passe</label>
+            <input class="form-input" type="password" id="loginPass" placeholder="••••••••" required>
+          </div>
+          <button type="submit" class="btn-primary" id="loginBtn">Entrar na plataforma →</button>
+          <div class="auth-divider">ou entra como</div>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:0.75rem;">
+            <button type="button" class="btn-outline" style="width:100%;justify-content:center;" onclick="demoLogin('jovem')">👤 Demo Jovem</button>
+            <button type="button" class="btn-outline" style="width:100%;justify-content:center;" onclick="demoLogin('empresa')">🏢 Demo Empresa</button>
+          </div>
+        </form>
+        <!-- REGISTER -->
+        <form class="auth-form" id="registerForm" onsubmit="handleRegister(event)">
+          <div>
+            <label class="form-label">Tipo de conta</label>
+            <div class="user-type-select">
+              <div class="uts-option selected" onclick="selectUserType('jovem',this)">
+                <div class="uts-option-icon">👤</div>
+                <div class="uts-option-label">Sou Jovem</div>
+                <div class="uts-option-sub">Procuro emprego</div>
+              </div>
+              <div class="uts-option" onclick="selectUserType('empresa',this)">
+                <div class="uts-option-icon">🏢</div>
+                <div class="uts-option-label">Sou Empresa</div>
+                <div class="uts-option-sub">Publico vagas</div>
+              </div>
+            </div>
+            <input type="hidden" id="regUserType" value="jovem">
+          </div>
+          <div class="form-row">
+            <div>
+              <label class="form-label">Nome completo</label>
+              <input class="form-input" type="text" id="regNome" placeholder="João Manuel" required>
+            </div>
+            <div>
+              <label class="form-label">Email</label>
+              <input class="form-input" type="email" id="regEmail" placeholder="joao@email.com" required>
+            </div>
+          </div>
+          <div class="form-row">
+            <div>
+              <label class="form-label">Cidade</label>
+              <select class="form-select" id="regCidade">
+                <option>Luanda</option><option>Benguela</option><option>Huambo</option>
+                <option>Cabinda</option><option>Malanje</option><option>Lubango</option>
+              </select>
+            </div>
+            <div>
+              <label class="form-label">Palavra-passe</label>
+              <input class="form-input" type="password" id="regPass" placeholder="mín. 8 caracteres" required minlength="8">
+            </div>
+          </div>
+          <button type="submit" class="btn-primary" id="registerBtn">Criar conta gratuita →</button>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═════ APP ═════ -->
+<div id="app">
+  <!-- SIDEBAR -->
+  <aside class="app-sidebar" id="appSidebar">
+    <div class="sidebar-header">
+      <div class="sidebar-brand" onclick="navigate('dashboard')">Emprego<span>Jovem</span></div>
+      <div class="sidebar-user" id="sidebarUser">
+        <div class="sidebar-avatar" id="sidebarAvatar">J</div>
+        <div class="sidebar-user-info">
+          <div class="sidebar-user-name" id="sidebarName">João</div>
+          <div class="sidebar-user-role" id="sidebarRole">Jovem</div>
+        </div>
+      </div>
+    </div>
+    <nav class="sidebar-nav" id="sidebarNav"></nav>
+    <div class="sidebar-bottom">
+      <div class="premium-banner" onclick="openPremium()">
+        <strong>Destaca o teu perfil</strong>
+        <p>Sê visto por mais empresas. Candidaturas prioritárias.</p>
+        <span class="premium-cta">Ver planos →</span>
+      </div>
+      <button class="btn-logout" onclick="handleLogout()">← Sair da conta</button>
+    </div>
+  </aside>
+
+  <!-- MAIN -->
+  <main class="app-main">
+    <div class="app-topbar">
+      <div class="topbar-left">
+        <button class="hamburger-btn" onclick="toggleSidebar()">☰</button>
+        <div>
+          <div class="topbar-title" id="topbarTitle">Dashboard</div>
+        </div>
+      </div>
+      <div class="topbar-right">
+        <div class="topbar-search">
+          <span style="color:var(--sub2)">⌕</span>
+          <input placeholder="Pesquisar vagas, candidatos..." id="globalSearch" oninput="handleSearch()">
+        </div>
+        <div class="topbar-notif" onclick="showNotifications()">
+          🔔 <div class="notif-dot" id="notifDot"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- DASHBOARD -->
+    <div class="screen active" id="screen-dashboard">
+      <div class="dash-header">
+        <div class="dash-greeting" id="dashGreeting">Bom dia, <em>João</em> 👋</div>
+        <div class="dash-sub" id="dashSub">Aqui está o resumo de hoje.</div>
+      </div>
+      <div class="kpi-grid" id="kpiGrid"></div>
+      <div class="dash-grid">
+        <div class="dash-card">
+          <div class="dash-card-header">
+            <div><div class="dash-card-title">Candidaturas por Sector</div><div class="dash-card-sub">Actividade dos últimos 30 dias</div></div>
+          </div>
+          <div class="chart-wrap"><canvas id="dashChart1"></canvas></div>
+        </div>
+        <div class="dash-card">
+          <div class="dash-card-header"><div class="dash-card-title">Actividade Recente</div></div>
+          <div class="activity-feed" id="activityFeed"></div>
+        </div>
+      </div>
+      <div class="dash-grid" style="grid-template-columns:1fr 1fr;">
+        <div class="dash-card">
+          <div class="dash-card-header"><div class="dash-card-title">Jovens por Cidade</div><div class="dash-card-sub">Distribuição geográfica</div></div>
+          <div class="chart-wrap"><canvas id="dashChart2"></canvas></div>
+        </div>
+        <div class="dash-card">
+          <div class="dash-card-header"><div class="dash-card-title">Tipos de Contrato</div><div class="dash-card-sub">Contratos activos</div></div>
+          <div class="chart-wrap"><canvas id="dashChart3"></canvas></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- JOBS -->
+    <div class="screen" id="screen-jobs">
+      <div class="screen-header">
+        <div>
+          <div class="screen-title-label">Oportunidades</div>
+          <div class="screen-title">Vagas de Emprego</div>
+        </div>
+        <div style="display:flex;gap:0.75rem;" id="jobsHeaderActions"></div>
+      </div>
+      <div class="jobs-toolbar">
+        <div class="jobs-search">
+          <span style="color:var(--sub2)">⌕</span>
+          <input placeholder="Cargo, empresa, sector..." id="jobSearch" oninput="renderJobs()">
+        </div>
+        <select class="filter-select" id="jobSectorFilter" onchange="renderJobs()">
+          <option value="">Todos os sectores</option>
+          <option>Tecnologia</option><option>Saúde</option><option>Educação</option>
+          <option>Finanças</option><option>Construção</option><option>Comércio</option>
+        </select>
+        <select class="filter-select" id="jobTypeFilter" onchange="renderJobs()">
+          <option value="">Tipo de contrato</option>
+          <option>Efectivo</option><option>Estágio</option><option>Prazo Certo</option><option>Part-time</option>
+        </select>
+        <select class="filter-select" id="jobCityFilter" onchange="renderJobs()">
+          <option value="">Todas as cidades</option>
+          <option>Luanda</option><option>Benguela</option><option>Huambo</option><option>Cabinda</option>
+        </select>
+      </div>
+      <div class="jobs-grid" id="jobsGrid"></div>
+    </div>
+
+    <!-- POST JOB -->
+    <div class="screen" id="screen-postjob">
+      <div class="screen-header">
+        <div>
+          <div class="screen-title-label">Empresa · Publicar</div>
+          <div class="screen-title">Nova Vaga de Emprego</div>
+        </div>
+      </div>
+      <form onsubmit="submitJob(event)">
+        <div class="form-card">
+          <div class="form-card-title">📋 Informação da Vaga</div>
+          <div class="form-grid mb-2">
+            <div class="form-group">
+              <label class="form-label">Título do Cargo *</label>
+              <input class="form-input" id="jCargo" placeholder="Ex: Desenvolvedor Frontend" required>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Empresa *</label>
+              <input class="form-input" id="jEmpresa" placeholder="Nome da empresa" required>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Sector *</label>
+              <select class="form-select" id="jSector" required>
+                <option value="">Seleccionar...</option>
+                <option>Tecnologia</option><option>Saúde</option><option>Educação</option>
+                <option>Finanças</option><option>Construção</option><option>Comércio</option><option>Outro</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Cidade *</label>
+              <select class="form-select" id="jCidade" required>
+                <option value="">Seleccionar...</option>
+                <option>Luanda</option><option>Benguela</option><option>Huambo</option>
+                <option>Cabinda</option><option>Malanje</option><option>Lubango</option>
+              </select>
+            </div>
+          </div>
+          <div class="form-grid">
+            <div class="form-group">
+              <label class="form-label">Tipo de Contrato</label>
+              <select class="form-select" id="jTipo">
+                <option>Efectivo</option><option>Prazo Certo</option><option>Estágio</option><option>Part-time</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Escolaridade Mínima</label>
+              <select class="form-select" id="jEsc">
+                <option>Qualquer</option><option>Ensino Médio</option><option>Técnico Médio</option><option>Licenciatura</option><option>Mestrado</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Salário Mínimo (Kz)</label>
+              <input class="form-input" type="number" id="jSalMin" placeholder="Ex: 120000">
+            </div>
+            <div class="form-group">
+              <label class="form-label">Salário Máximo (Kz)</label>
+              <input class="form-input" type="number" id="jSalMax" placeholder="Ex: 250000">
+            </div>
+          </div>
+        </div>
+        <div class="form-card">
+          <div class="form-card-title">📝 Descrição e Requisitos</div>
+          <div class="form-group mb-2">
+            <label class="form-label">Descrição da Vaga *</label>
+            <textarea class="form-textarea" id="jDesc" rows="5" placeholder="Descreve as responsabilidades e o que a empresa oferece..." required maxlength="1000" oninput="updateCharCount(this,'jDescCount',1000)"></textarea>
+            <div class="char-count"><span id="jDescCount">0</span>/1000</div>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Requisitos</label>
+            <textarea class="form-textarea" id="jReqs" rows="4" placeholder="Ex: 1 ano de experiência, conhecimento de Python, inglês básico..." maxlength="600" oninput="updateCharCount(this,'jReqsCount',600)"></textarea>
+            <div class="char-count"><span id="jReqsCount">0</span>/600</div>
+          </div>
+        </div>
+        <div class="form-card">
+          <div class="form-card-title">🚀 Plano de Publicação</div>
+          <div class="plan-grid">
+            <div class="plan-card" onclick="selectPlan('gratuito',this)">
+              <div class="plan-name">Gratuito</div>
+              <div class="plan-price">0 Kz</div>
+              <div class="plan-period">para sempre</div>
+              <div class="plan-features">
+                <div class="plan-feature">Publicar 1 vaga</div>
+                <div class="plan-feature">Candidaturas ilimitadas</div>
+                <div class="plan-feature">30 dias activa</div>
+              </div>
+              <button type="button" class="btn-outline" style="width:100%;justify-content:center;">Seleccionar</button>
+            </div>
+            <div class="plan-card popular" onclick="selectPlan('destaque',this)">
+              <div class="plan-popular-badge">MAIS POPULAR</div>
+              <div class="plan-name">Destaque</div>
+              <div class="plan-price">15.000 Kz</div>
+              <div class="plan-period">por mês</div>
+              <div class="plan-features">
+                <div class="plan-feature">5 vagas simultâneas</div>
+                <div class="plan-feature">Posição de destaque</div>
+                <div class="plan-feature">Badge verificado</div>
+                <div class="plan-feature">60 dias activa</div>
+              </div>
+              <button type="button" class="btn-action" style="width:100%;justify-content:center;">Seleccionar</button>
+            </div>
+            <div class="plan-card" onclick="selectPlan('premium',this)">
+              <div class="plan-name">Premium</div>
+              <div class="plan-price">45.000 Kz</div>
+              <div class="plan-period">por mês</div>
+              <div class="plan-features">
+                <div class="plan-feature">Vagas ilimitadas</div>
+                <div class="plan-feature">Matching de candidatos</div>
+                <div class="plan-feature">Relatórios analíticos</div>
+                <div class="plan-feature">Suporte dedicado</div>
+              </div>
+              <button type="button" class="btn-outline" style="width:100%;justify-content:center;">Seleccionar</button>
+            </div>
+          </div>
+          <input type="hidden" id="jPlano" value="gratuito">
+        </div>
+        <button type="submit" class="btn-primary" style="max-width:320px;">Publicar Vaga →</button>
+      </form>
+    </div>
+
+    <!-- APPLICATIONS -->
+    <div class="screen" id="screen-applications">
+      <div class="screen-header">
+        <div>
+          <div class="screen-title-label" id="appsScreenLabel">Candidaturas</div>
+          <div class="screen-title" id="appsScreenTitle">As minhas candidaturas</div>
+        </div>
+        <div id="appsHeaderActions"></div>
+      </div>
+      <div id="appsContent"></div>
+    </div>
+
+    <!-- ANALYTICS -->
+    <div class="screen" id="screen-analytics">
+      <div class="screen-header">
+        <div>
+          <div class="screen-title-label">Análise</div>
+          <div class="screen-title">Dashboard Analítico</div>
+        </div>
+      </div>
+      <div class="kpi-grid mb-3" id="analyticsKPIs"></div>
+      <div class="analytics-grid">
+        <div class="analytics-card full">
+          <div class="ac-header">
+            <div><div class="ac-title">Candidaturas por Mês</div><div class="ac-sub">Tendência de crescimento</div></div>
+            <div class="ac-val" id="acTotalApps">0</div>
+          </div>
+          <div class="chart-h"><canvas id="aChart1"></canvas></div>
+        </div>
+        <div class="analytics-card">
+          <div class="ac-header"><div><div class="ac-title">Empregos por Sector</div><div class="ac-sub">Vagas activas</div></div></div>
+          <div class="chart-h"><canvas id="aChart2"></canvas></div>
+        </div>
+        <div class="analytics-card">
+          <div class="ac-header"><div><div class="ac-title">Salário Médio por Sector</div><div class="ac-sub">Em Kwanzas</div></div></div>
+          <div class="chart-h"><canvas id="aChart3"></canvas></div>
+        </div>
+        <div class="analytics-card">
+          <div class="ac-header"><div><div class="ac-title">Jovens por Escolaridade</div><div class="ac-sub">Nível académico</div></div></div>
+          <div class="chart-h-sm"><canvas id="aChart4"></canvas></div>
+        </div>
+        <div class="analytics-card">
+          <div class="ac-header"><div><div class="ac-title">Taxa de Sucesso</div><div class="ac-sub">Aprovados vs rejeitados</div></div></div>
+          <div class="chart-h-sm"><canvas id="aChart5"></canvas></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- PROFILE -->
+    <div class="screen" id="screen-profile">
+      <div class="profile-hero">
+        <div class="profile-avatar-large" id="profileAvatarLg">J</div>
+        <div class="profile-name" id="profileName">João Manuel</div>
+        <div class="profile-role" id="profileRoleText">Candidato · Luanda</div>
+        <div class="profile-badges">
+          <div class="profile-badge">✓ Verificado</div>
+          <div class="profile-badge" id="profileBadge2">ODS 8</div>
+        </div>
+      </div>
+      <div style="margin-bottom:1.25rem;">
+        <div class="section-label">Completude do Perfil</div>
+        <div class="completion-bar"><div class="completion-fill" id="profileCompletion" style="width:75%"></div></div>
+        <div style="font-size:0.78rem;color:var(--sub);">Perfil 75% completo — adiciona as tuas competências para chegar a 100%</div>
+      </div>
+      <div class="profile-grid">
+        <div>
+          <div class="form-card">
+            <div class="form-card-title">👤 Dados Pessoais</div>
+            <div class="form-grid mb-2">
+              <div class="form-group"><label class="form-label">Nome</label><input class="form-input" id="pNome" placeholder="Nome completo"></div>
+              <div class="form-group"><label class="form-label">Email</label><input class="form-input" id="pEmail" type="email" placeholder="email@email.com"></div>
+              <div class="form-group"><label class="form-label">Cidade</label>
+                <select class="form-select" id="pCidade">
+                  <option>Luanda</option><option>Benguela</option><option>Huambo</option><option>Cabinda</option>
+                </select>
+              </div>
+              <div class="form-group"><label class="form-label">Escolaridade</label>
+                <select class="form-select" id="pEsc">
+                  <option>Ensino Médio</option><option>Técnico Médio</option><option>Licenciatura</option><option>Mestrado</option>
+                </select>
+              </div>
+            </div>
+            <div class="form-group mb-2">
+              <label class="form-label">Sobre mim</label>
+              <textarea class="form-textarea" id="pBio" rows="4" placeholder="Apresenta-te brevemente..."></textarea>
+            </div>
+            <button class="btn-action" onclick="saveProfile()">Guardar alterações</button>
+          </div>
+        </div>
+        <div>
+          <div class="profile-card mb-2">
+            <div class="profile-card-title">🛠 Competências</div>
+            <div class="skill-pills" id="skillPills"></div>
+            <div style="display:flex;gap:0.5rem;margin-top:1rem;">
+              <input class="form-input" id="newSkill" placeholder="Ex: Python, Excel..." style="flex:1;" onkeydown="if(event.key==='Enter'){event.preventDefault();addSkill();}">
+              <button type="button" class="btn-action" onclick="addSkill()">+</button>
+            </div>
+          </div>
+          <div class="profile-card">
+            <div class="profile-card-title">📊 Estatísticas</div>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:0.75rem;" id="profileStats"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </main>
+</div>
+
+<!-- MODALS -->
+<div class="modal-overlay" id="jobModal">
+  <div class="modal" style="max-width:680px;">
+    <button class="modal-close" onclick="closeModal('jobModal')">×</button>
+    <div id="jobModalContent"></div>
+  </div>
+</div>
+<div class="modal-overlay" id="premiumModal">
+  <div class="modal">
+    <button class="modal-close" onclick="closeModal('premiumModal')">×</button>
+    <div class="modal-title">Planos Premium</div>
+    <div class="modal-sub">Aumenta a tua visibilidade e candidata-te mais rápido.</div>
+    <div class="plan-grid">
+      <div class="plan-card"><div class="plan-name">Básico</div><div class="plan-price">0 Kz</div><div class="plan-period">grátis</div><div class="plan-features"><div class="plan-feature">5 candidaturas/mês</div><div class="plan-feature">Perfil básico</div></div><button class="btn-outline" style="width:100%;justify-content:center;" disabled>Plano actual</button></div>
+      <div class="plan-card popular"><div class="plan-popular-badge">RECOMENDADO</div><div class="plan-name">Pro</div><div class="plan-price">5.000 Kz</div><div class="plan-period">por mês</div><div class="plan-features"><div class="plan-feature">Candidaturas ilimitadas</div><div class="plan-feature">Perfil em destaque</div><div class="plan-feature">Acesso antecipado</div></div><button class="btn-action" style="width:100%;justify-content:center;" onclick="toast('Em breve!','warning')">Subscrever</button></div>
+      <div class="plan-card"><div class="plan-name">Elite</div><div class="plan-price">12.000 Kz</div><div class="plan-period">por mês</div><div class="plan-features"><div class="plan-feature">Tudo do Pro</div><div class="plan-feature">Matching automático</div><div class="plan-feature">Mentor dedicado</div></div><button class="btn-outline" style="width:100%;justify-content:center;" onclick="toast('Em breve!','warning')">Subscrever</button></div>
+    </div>
+  </div>
+</div>
+<div class="modal-overlay" id="notifModal">
+  <div class="modal" style="max-width:420px;">
+    <button class="modal-close" onclick="closeModal('notifModal')">×</button>
+    <div class="modal-title">Notificações</div>
+    <div class="modal-sub" style="margin-bottom:1rem;">As tuas actualizações recentes.</div>
+    <div id="notifList"></div>
+  </div>
+</div>
+
+<script>
+// ═══════════════════════════════════════════════════════
+//  EMPREGO JOVEM AO — APPLICATION CORE
+//  Architecture: MVC (Simulated Full-Stack)
+//  Auth: JWT-style token simulation
+//  DB: In-memory with localStorage persistence
+// ═══════════════════════════════════════════════════════
+
+// ─── MODEL LAYER ───────────────────────────────────────
+const DB = {
+  users: [
+    {id:1,nome:"Ana Luísa Monteiro",email:"ana@demo.com",pass:"demo1234",tipo:"jovem",cidade:"Luanda",escolaridade:"Licenciatura",bio:"Desenvolvedora apaixonada por tecnologia.",skills:["JavaScript","React","CSS"],avatar:"A",createdAt:"2026-01-15"},
+    {id:2,nome:"TechAngola Lda.",email:"empresa@demo.com",pass:"demo1234",tipo:"empresa",cidade:"Luanda",sector:"Tecnologia",avatar:"T",createdAt:"2026-01-10"},
+    {id:3,nome:"Carlos Benguela",email:"carlos@demo.com",pass:"demo1234",tipo:"jovem",cidade:"Benguela",escolaridade:"Técnico Médio",skills:["Electricidade","AutoCAD"],avatar:"C"},
+    {id:4,nome:"Maria José",email:"maria@demo.com",pass:"demo1234",tipo:"jovem",cidade:"Luanda",escolaridade:"Mestrado",skills:["Gestão","Power BI","Excel"],avatar:"M"},
+    {id:5,nome:"Paulo Dias",email:"paulo@demo.com",pass:"demo1234",tipo:"jovem",cidade:"Huambo",escolaridade:"Licenciatura",skills:["Python","SQL","Data Science"],avatar:"P"},
+    {id:6,nome:"Sofia Cardoso",email:"sofia@demo.com",pass:"demo1234",tipo:"jovem",cidade:"Luanda",escolaridade:"Licenciatura",skills:["Enfermagem","Primeiros Socorros"],avatar:"S"},
+    {id:7,nome:"Angola Bank S.A.",email:"bank@demo.com",pass:"demo1234",tipo:"empresa",cidade:"Luanda",sector:"Finanças",avatar:"B"},
+  ],
+  jobs: [
+    {id:1,cargo:"Desenvolvedor Frontend",empresa:"TechAngola Lda.",empresaId:2,sector:"Tecnologia",cidade:"Luanda",tipo:"Efectivo",escMin:"Licenciatura",salMin:180000,salMax:280000,desc:"Desenvolver interfaces modernas usando React e TypeScript. Trabalho em equipa ágil.",reqs:"2 anos experiência, React, JavaScript.",tags:["React","TypeScript","CSS"],featured:true,plano:"destaque",vagas:2,createdAt:"2026-04-20",status:"activa"},
+    {id:2,cargo:"Gestor Financeiro",empresa:"Angola Bank S.A.",empresaId:7,sector:"Finanças",cidade:"Luanda",tipo:"Efectivo",escMin:"Licenciatura",salMin:250000,salMax:400000,desc:"Gerir carteiras de clientes e relatórios financeiros mensais.",reqs:"Licenciatura em Finanças, Excel avançado.",tags:["Finanças","Excel","Power BI"],featured:true,plano:"destaque",vagas:1,createdAt:"2026-04-18",status:"activa"},
+    {id:3,cargo:"Técnico de Enfermagem",empresa:"Clínica Saúde+",empresaId:null,sector:"Saúde",cidade:"Benguela",tipo:"Efectivo",escMin:"Técnico Médio",salMin:140000,salMax:190000,desc:"Assistência a pacientes em clínica privada, turnos rotativos.",reqs:"Certificado de enfermagem, disponibilidade para turnos.",tags:["Saúde","Clínica"],featured:false,plano:"gratuito",vagas:3,createdAt:"2026-04-15",status:"activa"},
+    {id:4,cargo:"Professor de Matemática",empresa:"Colégio Horizonte",empresaId:null,sector:"Educação",cidade:"Luanda",tipo:"Prazo Certo",escMin:"Licenciatura",salMin:110000,salMax:160000,desc:"Ensinar Matemática ao ensino médio. Turmas de 12ª classe.",reqs:"Licenciatura em Matemática ou Ciências.",tags:["Educação","Matemática"],featured:false,plano:"gratuito",vagas:2,createdAt:"2026-04-14",status:"activa"},
+    {id:5,cargo:"Estágio em Data Science",empresa:"TechAngola Lda.",empresaId:2,sector:"Tecnologia",cidade:"Luanda",tipo:"Estágio",escMin:"Licenciatura",salMin:75000,salMax:100000,desc:"Análise de dados com Python e criação de dashboards. Mentoria incluída.",reqs:"Python básico, interesse em dados. Estudantes aceites.",tags:["Python","Data Science","Power BI"],featured:false,plano:"gratuito",vagas:4,createdAt:"2026-04-12",status:"activa"},
+    {id:6,cargo:"Engenheiro Civil",empresa:"Construções Luanda",empresaId:null,sector:"Construção",cidade:"Luanda",tipo:"Efectivo",escMin:"Licenciatura",salMin:200000,salMax:350000,desc:"Supervisão de obras residenciais e comerciais em Luanda.",reqs:"Engenharia Civil, AutoCAD, 1+ anos.",tags:["AutoCAD","Engenharia","Obras"],featured:false,plano:"gratuito",vagas:2,createdAt:"2026-04-10",status:"activa"},
+    {id:7,cargo:"Atendente Comercial",empresa:"Supermercado Kero",empresaId:null,sector:"Comércio",cidade:"Cabinda",tipo:"Part-time",escMin:"Ensino Médio",salMin:80000,salMax:110000,desc:"Atendimento ao cliente, gestão de caixa e exposição de produtos.",reqs:"Ensino médio concluído, simpatia e dinamismo.",tags:["Comércio","Atendimento"],featured:false,plano:"gratuito",vagas:5,createdAt:"2026-04-08",status:"activa"},
+    {id:8,cargo:"Analista de Recursos Humanos",empresa:"Angola Bank S.A.",empresaId:7,sector:"Finanças",cidade:"Luanda",tipo:"Efectivo",escMin:"Licenciatura",salMin:180000,salMax:260000,desc:"Recrutamento, avaliação de desempenho e cultura organizacional.",reqs:"Psicologia ou Gestão de RH, Excel, 1+ anos.",tags:["RH","Recrutamento","Excel"],featured:true,plano:"destaque",vagas:1,createdAt:"2026-04-05",status:"activa"},
+  ],
+  applications: [
+    {id:1,jobId:1,userId:1,status:"interview",appliedAt:"2026-04-22",note:"Entrevista marcada para 2 Mai."},
+    {id:2,jobId:5,userId:1,status:"approved",appliedAt:"2026-04-20",note:"Parabéns! Seleccionada para o estágio."},
+    {id:3,jobId:3,userId:3,status:"pending",appliedAt:"2026-04-21",note:""},
+    {id:4,jobId:4,userId:4,status:"rejected",appliedAt:"2026-04-19",note:""},
+    {id:5,jobId:1,userId:5,status:"pending",appliedAt:"2026-04-23",note:""},
+    {id:6,jobId:1,userId:6,status:"pending",appliedAt:"2026-04-23",note:""},
+    {id:7,jobId:2,userId:4,status:"interview",appliedAt:"2026-04-21",note:""},
+    {id:8,jobId:8,userId:3,status:"pending",appliedAt:"2026-04-22",note:""},
+  ],
+  notifications: [
+    {id:1,userId:1,text:"A tua candidatura ao cargo <strong>Dev Frontend</strong> foi aprovada para entrevista.",type:"interview",time:"há 2h",read:false},
+    {id:2,userId:1,text:"O teu estágio na <strong>TechAngola</strong> foi confirmado!",type:"approved",time:"há 1 dia",read:false},
+    {id:3,userId:2,text:"<strong>Ana Luísa</strong> candidatou-se à vaga de Dev Frontend.",type:"apply",time:"há 3h",read:false},
+    {id:4,userId:7,text:"<strong>Paulo Dias</strong> candidatou-se à vaga de Analista RH.",type:"apply",time:"há 5h",read:true},
+  ]
+};
+
+// ─── AUTH STATE (simulated JWT) ──────────────────────
+let currentUser = null;
+let authToken = null;
+let charts = {};
+let currentPlan = 'gratuito';
+
+// ─── CONTROLLER LAYER ─────────────────────────────────
+const AuthController = {
+  login(email, pass) {
+    const user = DB.users.find(u => u.email === email && u.pass === pass);
+    if (!user) return {error: 'Email ou palavra-passe incorrectos.'};
+    authToken = btoa(`${user.id}:${Date.now()}:ej-ao-2026`);
+    currentUser = user;
+    return {success: true, user, token: authToken};
+  },
+  register(data) {
+    if (DB.users.find(u => u.email === data.email)) return {error: 'Este email já está registado.'};
+    if (data.pass.length < 8) return {error: 'Palavra-passe deve ter mínimo 8 caracteres.'};
+    const newUser = {
+      id: DB.users.length + 1,
+      nome: data.nome, email: data.email, pass: data.pass,
+      tipo: data.tipo, cidade: data.cidade, escolaridade: '',
+      bio: '', skills: [], avatar: data.nome.charAt(0).toUpperCase(),
+      createdAt: new Date().toISOString().split('T')[0]
+    };
+    DB.users.push(newUser);
+    authToken = btoa(`${newUser.id}:${Date.now()}:ej-ao-2026`);
+    currentUser = newUser;
+    return {success: true, user: newUser};
+  },
+  logout() { currentUser = null; authToken = null; }
+};
+
+const JobController = {
+  getAll(filters = {}) {
+    let jobs = DB.jobs.filter(j => j.status === 'activa');
+    if (filters.search) {
+      const q = filters.search.toLowerCase();
+      jobs = jobs.filter(j =>
+        j.cargo.toLowerCase().includes(q) ||
+        j.empresa.toLowerCase().includes(q) ||
+        j.sector.toLowerCase().includes(q) ||
+        j.tags.some(t => t.toLowerCase().includes(q))
+      );
+    }
+    if (filters.sector) jobs = jobs.filter(j => j.sector === filters.sector);
+    if (filters.tipo) jobs = jobs.filter(j => j.tipo === filters.tipo);
+    if (filters.cidade) jobs = jobs.filter(j => j.cidade === filters.cidade);
+    jobs.sort((a,b) => {
+      if (a.featured && !b.featured) return -1;
+      if (!a.featured && b.featured) return 1;
+      return new Date(b.createdAt) - new Date(a.createdAt);
+    });
+    return jobs;
+  },
+  create(data) {
+    const job = {
+      id: DB.jobs.length + 1,
+      ...data, empresaId: currentUser.id,
+      empresa: currentUser.nome,
+      tags: [], featured: data.plano !== 'gratuito',
+      createdAt: new Date().toISOString().split('T')[0],
+      status: 'activa'
+    };
+    DB.jobs.push(job);
+    DB.notifications.push({
+      id: DB.notifications.length+1,
+      userId: null, text: `Nova vaga publicada: <strong>${job.cargo}</strong>`,
+      type:'new', time:'agora', read:false
+    });
+    return {success: true, job};
+  },
+  apply(jobId) {
+    const existing = DB.applications.find(a => a.jobId === jobId && a.userId === currentUser.id);
+    if (existing) return {error: 'Já te candidataste a esta vaga.'};
+    const app = {
+      id: DB.applications.length + 1,
+      jobId, userId: currentUser.id,
+      status: 'pending',
+      appliedAt: new Date().toISOString().split('T')[0],
+      note: ''
+    };
+    DB.applications.push(app);
+    const job = DB.jobs.find(j => j.id === jobId);
+    if (job?.empresaId) {
+      DB.notifications.push({
+        id: DB.notifications.length+1,
+        userId: job.empresaId,
+        text: `<strong>${currentUser.nome}</strong> candidatou-se à vaga de ${job.cargo}.`,
+        type:'apply', time:'agora', read:false
+      });
+    }
+    return {success: true};
+  },
+  updateAppStatus(appId, status) {
+    const app = DB.applications.find(a => a.id === appId);
+    if (app) {
+      app.status = status;
+      const user = DB.users.find(u => u.id === app.userId);
+      const job = DB.jobs.find(j => j.id === app.jobId);
+      if (user && job) {
+        const msgs = {approved:'aprovada ✓', rejected:'rejeitada', interview:'seleccionada para entrevista 🎉'};
+        DB.notifications.push({
+          id: DB.notifications.length+1, userId: user.id,
+          text: `A tua candidatura a <strong>${job.cargo}</strong> foi ${msgs[status]}.`,
+          type:status, time:'agora', read:false
+        });
+      }
+    }
+    return {success:true};
+  }
+};
+
+// ─── VIEW LAYER ───────────────────────────────────────
+function toast(msg, type='', duration=3000) {
+  const t = document.createElement('div');
+  t.className = `toast ${type}`;
+  const icons = {success:'✓', error:'✕', warning:'⚠', '':'ℹ'};
+  t.innerHTML = `<span>${icons[type]||'ℹ'}</span>${msg}`;
+  document.getElementById('toastContainer').appendChild(t);
+  setTimeout(() => t.remove(), duration);
+}
+
+function showPage(page) {
+  document.getElementById('authScreen').classList.remove('visible');
+  document.getElementById('app').classList.remove('visible');
+  if (page === 'auth') document.getElementById('authScreen').classList.add('visible');
+  else document.getElementById('app').classList.add('visible');
+}
+
+function navigate(screen) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.querySelectorAll('.nav-link').forEach(l => l.classList.remove('active'));
+  const s = document.getElementById(`screen-${screen}`);
+  if (s) s.classList.add('active');
+  const n = document.querySelector(`[data-screen="${screen}"]`);
+  if (n) n.classList.add('active');
+  document.getElementById('topbarTitle').textContent =
+    {dashboard:'Dashboard',jobs:'Vagas de Emprego',postjob:'Publicar Vaga',applications:'Candidaturas',analytics:'Análise',profile:'O meu Perfil'}[screen] || screen;
+  const handlers = {
+    dashboard: renderDashboard,
+    jobs: renderJobs,
+    applications: renderApplications,
+    analytics: renderAnalytics,
+    profile: renderProfile,
+  };
+  if (handlers[screen]) setTimeout(handlers[screen], 50);
+  document.getElementById('appSidebar').classList.remove('open');
+}
+
+function buildSidebar() {
+  const isJovem = currentUser.tipo === 'jovem';
+  const myNotifs = DB.notifications.filter(n => n.userId === currentUser.id && !n.read);
+  const menus = isJovem ? [
+    {icon:'⬡',label:'Dashboard',screen:'dashboard'},
+    {icon:'◈',label:'Vagas de Emprego',screen:'jobs'},
+    {icon:'◉',label:'As minhas Candidaturas',screen:'applications', badge: DB.applications.filter(a=>a.userId===currentUser.id && a.status!=='pending').length||null},
+    {icon:'📊',label:'Analytics',screen:'analytics'},
+    {icon:'◎',label:'O meu Perfil',screen:'profile'},
+  ] : [
+    {icon:'⬡',label:'Dashboard',screen:'dashboard'},
+    {icon:'◈',label:'Ver todas as Vagas',screen:'jobs'},
+    {icon:'➕',label:'Publicar Vaga',screen:'postjob'},
+    {icon:'◉',label:'Candidaturas Recebidas',screen:'applications', badge: DB.applications.filter(a=>{const j=DB.jobs.find(j=>j.id===a.jobId);return j?.empresaId===currentUser.id&&a.status==='pending';}).length||null},
+    {icon:'📊',label:'Analytics',screen:'analytics'},
+    {icon:'◎',label:'Perfil da Empresa',screen:'profile'},
+  ];
+  document.getElementById('sidebarNav').innerHTML = `
+    <span class="nav-section-label">Menu Principal</span>
+    ${menus.map(m=>`
+      <a class="nav-link" data-screen="${m.screen}" onclick="navigate('${m.screen}')">
+        <span class="nav-link-icon">${m.icon}</span>
+        <span>${m.label}</span>
+        ${m.badge ? `<span class="nav-link-badge">${m.badge}</span>` : ''}
+      </a>`).join('')}
+  `;
+  document.getElementById('sidebarAvatar').textContent = currentUser.avatar;
+  document.getElementById('sidebarName').textContent = currentUser.nome.split(' ')[0];
+  document.getElementById('sidebarRole').textContent = isJovem ? 'Candidato' : 'Empresa';
+  document.getElementById('notifDot').style.display = myNotifs.length ? 'block' : 'none';
+}
+
+// ─── DASHBOARD RENDER ──────────────────────────────────
+function renderDashboard() {
+  const isJovem = currentUser.tipo === 'jovem';
+  const h = new Date().getHours();
+  const greet = h < 12 ? 'Bom dia' : h < 18 ? 'Boa tarde' : 'Boa noite';
+  document.getElementById('dashGreeting').innerHTML = `${greet}, <em>${currentUser.nome.split(' ')[0]}</em> 👋`;
+
+  const myApps = DB.applications.filter(a => a.userId === currentUser.id);
+  const myJobs = DB.jobs.filter(j => j.empresaId === currentUser.id);
+  const allAppsOnMyJobs = DB.applications.filter(a => myJobs.some(j => j.id === a.jobId));
+
+  const kpis = isJovem ? [
+    {icon:'📋',val:myApps.length,label:'Candidaturas enviadas',trend:`↑ ${myApps.filter(a=>a.status!=='rejected').length} activas`,up:true},
+    {icon:'✅',val:myApps.filter(a=>a.status==='approved').length,label:'Aprovações',trend:'Excelente!',up:true},
+    {icon:'🎯',val:myApps.filter(a=>a.status==='interview').length,label:'Entrevistas',trend:'Preparação →',up:true},
+    {icon:'💼',val:DB.jobs.filter(j=>j.status==='activa').length,label:'Vagas activas',trend:'Ver todas →',up:true},
+  ] : [
+    {icon:'💼',val:myJobs.length,label:'Vagas publicadas',trend:`${myJobs.filter(j=>j.status==='activa').length} activas`,up:true},
+    {icon:'📥',val:allAppsOnMyJobs.length,label:'Candidaturas recebidas',trend:`${allAppsOnMyJobs.filter(a=>a.status==='pending').length} por analisar`,up:true},
+    {icon:'✅',val:allAppsOnMyJobs.filter(a=>a.status==='approved').length,label:'Aprovados',trend:'',up:true},
+    {icon:'🎯',val:allAppsOnMyJobs.filter(a=>a.status==='interview').length,label:'Em entrevista',trend:'',up:true},
+  ];
+  document.getElementById('kpiGrid').innerHTML = kpis.map(k => `
+    <div class="kpi-card">
+      <div class="kpi-icon">${k.icon}</div>
+      <div class="kpi-val">${k.val}</div>
+      <div class="kpi-label">${k.label}</div>
+      ${k.trend ? `<div class="kpi-trend up">${k.trend}</div>` : ''}
+    </div>`).join('');
+
+  const activity = DB.notifications.slice(-5).reverse();
+  const dotColors = {apply:'ad-blue',approved:'ad-green',interview:'ad-gold',rejected:'ad-red',new:'ad-green'};
+  document.getElementById('activityFeed').innerHTML = activity.length ? activity.map(n => `
+    <div class="activity-item">
+      <div class="activity-dot ${dotColors[n.type]||'ad-blue'}"></div>
+      <div><div class="activity-text">${n.text}</div><div class="activity-time">${n.time}</div></div>
+    </div>`).join('') : '<div class="activity-item"><div class="activity-text" style="color:var(--sub)">Sem actividade recente.</div></div>';
+
+  buildDashCharts();
+}
+
+function buildDashCharts() {
+  destroyChart('dashChart1'); destroyChart('dashChart2'); destroyChart('dashChart3');
+  const sectors = ['Tecnologia','Saúde','Educação','Finanças','Construção','Comércio'];
+  const sectorCounts = sectors.map(s => DB.applications.filter(a => DB.jobs.find(j=>j.id===a.jobId)?.sector===s).length);
+  charts.dashChart1 = new Chart(document.getElementById('dashChart1'), {
+    type:'bar',
+    data:{labels:sectors,datasets:[{label:'Candidaturas',data:sectorCounts,backgroundColor:'rgba(26,71,42,0.12)',borderColor:'#1A472A',borderWidth:2,borderRadius:8,borderSkipped:false}]},
+    options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{grid:{display:false},ticks:{color:'#6B6B6B',font:{family:'Cabinet Grotesk',size:11}}},y:{grid:{color:'rgba(0,0,0,0.05)'},ticks:{color:'#6B6B6B',font:{family:'Cabinet Grotesk',size:11}}}}}
+  });
+  const cities = ['Luanda','Benguela','Huambo','Cabinda','Malanje','Lubango'];
+  const cityCounts = cities.map(c => DB.users.filter(u=>u.tipo==='jovem'&&u.cidade===c).length);
+  charts.dashChart2 = new Chart(document.getElementById('dashChart2'), {
+    type:'bar',
+    data:{labels:cities,datasets:[{label:'Jovens',data:cityCounts,backgroundColor:['#1A472A','#2D6A4F','#40916C','#52B788','#74C69D','#95D5B2'],borderRadius:6,borderSkipped:false}]},
+    options:{indexAxis:'y',responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{grid:{display:false},ticks:{color:'#6B6B6B',font:{family:'Cabinet Grotesk',size:11}}},y:{grid:{display:false},ticks:{color:'#6B6B6B',font:{family:'Cabinet Grotesk',size:11}}}}}
+  });
+  const tipos = ['Efectivo','Estágio','Prazo Certo','Part-time'];
+  const tipoCounts = tipos.map(t => DB.applications.filter(a => DB.jobs.find(j=>j.id===a.jobId)?.tipo===t).length);
+  charts.dashChart3 = new Chart(document.getElementById('dashChart3'), {
+    type:'doughnut',
+    data:{labels:tipos,datasets:[{data:tipoCounts,backgroundColor:['#1A472A','#C8992A','#1565C0','#6B6B6B'],borderWidth:0,hoverOffset:8}]},
+    options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'right',labels:{color:'#6B6B6B',font:{family:'Cabinet Grotesk',size:11},padding:12,boxWidth:12}}},cutout:'65%'}
+  });
+}
+
+// ─── JOBS RENDER ──────────────────────────────────────
+function renderJobs() {
+  const isEmpresa = currentUser.tipo === 'empresa';
+  document.getElementById('jobsHeaderActions').innerHTML = isEmpresa ?
+    `<button class="btn-action" onclick="navigate('postjob')">+ Publicar Vaga</button>` :
+    `<button class="btn-outline" onclick="openPremium()">⭐ Plano Pro</button>`;
+
+  const q = document.getElementById('jobSearch')?.value || '';
+  const sector = document.getElementById('jobSectorFilter')?.value || '';
+  const tipo = document.getElementById('jobTypeFilter')?.value || '';
+  const cidade = document.getElementById('jobCityFilter')?.value || '';
+  const jobs = JobController.getAll({search:q, sector, tipo, cidade});
+
+  const myAppJobIds = DB.applications.filter(a => a.userId === currentUser.id).map(a => a.jobId);
+  const tipoClass = {Efectivo:'jt-efectivo',Estágio:'jt-estagio','Prazo Certo':'jt-prazo','Part-time':'jt-part'};
+
+  if (!jobs.length) {
+    document.getElementById('jobsGrid').innerHTML = `<div class="empty-state" style="grid-column:1/-1"><div class="empty-icon">🔍</div><div class="empty-title">Nenhuma vaga encontrada</div><div class="empty-sub">Tenta outros filtros ou palavras-chave.</div></div>`;
+    return;
+  }
+  document.getElementById('jobsGrid').innerHTML = jobs.map(j => {
+    const applied = myAppJobIds.includes(j.id);
+    const daysAgo = Math.floor((new Date() - new Date(j.createdAt)) / 86400000);
+    return `<div class="job-card${j.featured?' featured':''}" onclick="openJobModal(${j.id})">
+      <div class="job-header">
+        <div class="job-company-logo">${j.empresa.charAt(0)}</div>
+        <div class="job-type-badge ${tipoClass[j.tipo]||'jt-part'}">${j.tipo}</div>
+      </div>
+      <div class="job-title">${j.cargo}</div>
+      <div class="job-company">${j.empresa}</div>
+      <div class="job-meta">
+        <span class="job-meta-item">📍 ${j.cidade}</span>
+        <span class="job-meta-item">🎓 ${j.escMin}</span>
+        <span class="job-meta-item">👥 ${j.vagas} vaga${j.vagas>1?'s':''}</span>
+      </div>
+      <div class="job-salary">${j.salMin?.toLocaleString('pt-AO')} – ${j.salMax?.toLocaleString('pt-AO')} Kz</div>
+      <div class="job-tags">${(j.tags||[]).map(t=>`<span class="job-tag">${t}</span>`).join('')}</div>
+      <div class="job-footer">
+        <div class="job-date">${daysAgo===0?'Hoje':daysAgo===1?'Ontem':`há ${daysAgo} dias`}</div>
+        ${currentUser.tipo==='jovem'
+          ? applied
+            ? `<div class="btn-applied">✓ Candidatado</div>`
+            : `<button class="btn-apply" onclick="event.stopPropagation();quickApply(${j.id},this)">Candidatar →</button>`
+          : `<div class="btn-applied" style="color:var(--sub)">${DB.applications.filter(a=>a.jobId===j.id).length} candidatos</div>`}
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function quickApply(jobId, btn) {
+  const res = JobController.apply(jobId);
+  if (res.error) { toast(res.error, 'error'); return; }
+  btn.outerHTML = `<div class="btn-applied">✓ Candidatado</div>`;
+  toast('Candidatura enviada com sucesso! ✓', 'success');
+  buildSidebar();
+}
+
+function openJobModal(jobId) {
+  const j = DB.jobs.find(j => j.id === jobId);
+  if (!j) return;
+  const applied = DB.applications.some(a => a.jobId === jobId && a.userId === currentUser.id);
+  const tipoClass = {Efectivo:'jt-efectivo',Estágio:'jt-estagio','Prazo Certo':'jt-prazo','Part-time':'jt-part'};
+  document.getElementById('jobModalContent').innerHTML = `
+    <div style="display:flex;align-items:center;gap:1rem;margin-bottom:1.5rem;">
+      <div class="job-company-logo" style="width:56px;height:56px;border-radius:14px;font-size:1.3rem;">${j.empresa.charAt(0)}</div>
+      <div>
+        <div class="modal-title" style="margin-bottom:0;">${j.cargo}</div>
+        <div style="color:var(--sub);font-size:0.9rem;">${j.empresa} · ${j.cidade}</div>
+      </div>
+    </div>
+    <div style="display:flex;gap:0.75rem;flex-wrap:wrap;margin-bottom:1.5rem;">
+      <span class="job-type-badge ${tipoClass[j.tipo]||''}">${j.tipo}</span>
+      <span class="tag-chip">🎓 ${j.escMin}</span>
+      <span class="tag-chip">📍 ${j.sector}</span>
+      <span class="tag-chip">👥 ${j.vagas} vaga${j.vagas>1?'s':''}</span>
+    </div>
+    <div style="font-family:var(--font-d);font-size:1.6rem;font-style:italic;color:var(--accent2);margin-bottom:1.5rem;">
+      ${j.salMin?.toLocaleString('pt-AO')} – ${j.salMax?.toLocaleString('pt-AO')} Kz/mês
+    </div>
+    <div class="divider"></div>
+    <div style="margin-bottom:1.25rem;">
+      <div style="font-size:0.75rem;font-weight:800;text-transform:uppercase;letter-spacing:0.08em;color:var(--sub2);margin-bottom:0.5rem;">Descrição</div>
+      <div style="font-size:0.9rem;color:var(--ink);line-height:1.7;">${j.desc}</div>
+    </div>
+    <div style="margin-bottom:1.5rem;">
+      <div style="font-size:0.75rem;font-weight:800;text-transform:uppercase;letter-spacing:0.08em;color:var(--sub2);margin-bottom:0.5rem;">Requisitos</div>
+      <div style="font-size:0.9rem;color:var(--ink);line-height:1.7;">${j.reqs}</div>
+    </div>
+    <div style="display:flex;gap:0.5rem;flex-wrap:wrap;margin-bottom:1.5rem;">${(j.tags||[]).map(t=>`<span class="job-tag">${t}</span>`).join('')}</div>
+    ${currentUser.tipo==='jovem'
+      ? applied
+        ? `<button class="btn-primary" style="background:var(--accent2);cursor:default;">✓ Candidatura enviada</button>`
+        : `<button class="btn-primary" onclick="quickApplyModal(${j.id})">Candidatar-me agora →</button>`
+      : `<div style="font-size:0.88rem;color:var(--sub);">${DB.applications.filter(a=>a.jobId===j.id).length} candidatos · Publicado em ${j.createdAt}</div>`}
+  `;
+  document.getElementById('jobModal').classList.add('open');
+}
+
+function quickApplyModal(jobId) {
+  const res = JobController.apply(jobId);
+  if (res.error) { toast(res.error,'error'); return; }
+  closeModal('jobModal');
+  toast('Candidatura enviada! ✓','success');
+  renderJobs();
+  buildSidebar();
+}
+
+// ─── APPLICATIONS RENDER ──────────────────────────────
+function renderApplications() {
+  const isEmpresa = currentUser.tipo === 'empresa';
+  if (isEmpresa) renderEmpresaApps();
+  else renderJovemApps();
+}
+
+function renderJovemApps() {
+  document.getElementById('appsScreenLabel').textContent = 'Candidato';
+  document.getElementById('appsScreenTitle').textContent = 'As minhas Candidaturas';
+  const apps = DB.applications.filter(a => a.userId === currentUser.id);
+  const statusMap = {pending:{cls:'sb-pending',label:'Pendente'},approved:{cls:'sb-approved',label:'Aprovado'},rejected:{cls:'sb-rejected',label:'Rejeitado'},interview:{cls:'sb-interview',label:'Entrevista'}};
+  document.getElementById('appsHeaderActions').innerHTML = '';
+  if (!apps.length) { document.getElementById('appsContent').innerHTML = `<div class="empty-state"><div class="empty-icon">📋</div><div class="empty-title">Ainda não te candidataste</div><div class="empty-sub">Explora as vagas disponíveis e envia a tua candidatura.</div><button class="btn-action" style="margin-top:1.5rem;" onclick="navigate('jobs')">Ver Vagas →</button></div>`; return; }
+  document.getElementById('appsContent').innerHTML = `
+    <div class="apps-table">
+      <div class="apps-table-header"><div class="ath">Vaga</div><div class="ath">Empresa</div><div class="ath">Candidatado</div><div class="ath">Estado</div><div class="ath">Nota</div></div>
+      ${apps.map(a => {
+        const j = DB.jobs.find(j=>j.id===a.jobId);
+        const s = statusMap[a.status]||statusMap.pending;
+        return `<div class="apps-table-row">
+          <div class="atd" style="font-weight:700;">${j?.cargo||'—'}</div>
+          <div class="atd" style="color:var(--sub);">${j?.empresa||'—'}</div>
+          <div class="atd" style="color:var(--sub2);font-size:0.8rem;">${a.appliedAt}</div>
+          <div class="atd"><span class="status-badge ${s.cls}">${s.label}</span></div>
+          <div class="atd" style="font-size:0.78rem;color:var(--sub);">${a.note||'—'}</div>
+        </div>`;
+      }).join('')}
+    </div>`;
+}
+
+function renderEmpresaApps() {
+  document.getElementById('appsScreenLabel').textContent = 'Empresa · Gestão';
+  document.getElementById('appsScreenTitle').textContent = 'Candidaturas Recebidas';
+  const myJobs = DB.jobs.filter(j => j.empresaId === currentUser.id);
+  const apps = DB.applications.filter(a => myJobs.some(j=>j.id===a.jobId));
+  const avatarColors = ['#1A472A','#1565C0','#C8992A','#C0392B','#6B2D8B','#1B5E20'];
+  const statusMap = {pending:{cls:'sb-pending',label:'Pendente'},approved:{cls:'sb-approved',label:'Aprovado'},rejected:{cls:'sb-rejected',label:'Rejeitado'},interview:{cls:'sb-interview',label:'Entrevista'}};
+  document.getElementById('appsHeaderActions').innerHTML = `<button class="btn-outline" onclick="exportCSV()">⬇ Exportar CSV</button>`;
+  if (!apps.length) { document.getElementById('appsContent').innerHTML = `<div class="empty-state"><div class="empty-icon">📥</div><div class="empty-title">Sem candidaturas ainda</div><div class="empty-sub">Publica vagas para começar a receber candidaturas.</div><button class="btn-action" style="margin-top:1.5rem;" onclick="navigate('postjob')">Publicar Vaga →</button></div>`; return; }
+  document.getElementById('appsContent').innerHTML = `
+    <div class="apps-table">
+      <div class="apps-table-header"><div class="ath">Candidato</div><div class="ath">Vaga</div><div class="ath">Data</div><div class="ath">Estado</div><div class="ath">Acções</div></div>
+      ${apps.map((a,i) => {
+        const j = DB.jobs.find(j=>j.id===a.jobId);
+        const u = DB.users.find(u=>u.id===a.userId);
+        const s = statusMap[a.status]||statusMap.pending;
+        return `<div class="apps-table-row" id="appRow-${a.id}">
+          <div class="atd"><div class="app-candidate">
+            <div class="cand-avatar" style="background:${avatarColors[i%avatarColors.length]}">${u?.avatar||'?'}</div>
+            <div><div class="cand-name">${u?.nome||'?'}</div><div class="cand-city">${u?.cidade||''} · ${u?.escolaridade||''}</div></div>
+          </div></div>
+          <div class="atd"><div style="font-weight:700;font-size:0.82rem;">${j?.cargo||'?'}</div><div style="font-size:0.72rem;color:var(--sub);">${j?.tipo||''}</div></div>
+          <div class="atd" style="color:var(--sub2);font-size:0.8rem;">${a.appliedAt}</div>
+          <div class="atd"><span class="status-badge ${s.cls}" id="appStatus-${a.id}">${s.label}</span></div>
+          <div class="atd"><div class="app-actions">
+            <button class="btn-xs bx-approve" onclick="updateApp(${a.id},'approved')">✓ Aprovar</button>
+            <button class="btn-xs bx-interview" onclick="updateApp(${a.id},'interview')">📅</button>
+            <button class="btn-xs bx-reject" onclick="updateApp(${a.id},'rejected')">✕</button>
+          </div></div>
+        </div>`;
+      }).join('')}
+    </div>`;
+}
+
+function updateApp(appId, status) {
+  JobController.updateAppStatus(appId, status);
+  const labels = {approved:'Aprovado',rejected:'Rejeitado',interview:'Entrevista',pending:'Pendente'};
+  const cls = {approved:'sb-approved',rejected:'sb-rejected',interview:'sb-interview',pending:'sb-pending'};
+  const el = document.getElementById(`appStatus-${appId}`);
+  if (el) { el.className = `status-badge ${cls[status]}`; el.textContent = labels[status]; }
+  toast(`Candidato ${labels[status].toLowerCase()}!`, status==='approved'?'success':status==='rejected'?'error':'');
+  buildSidebar();
+}
+
+// ─── ANALYTICS ────────────────────────────────────────
+function renderAnalytics() {
+  const isEmpresa = currentUser.tipo === 'empresa';
+  const myJobs = DB.jobs.filter(j => j.empresaId === currentUser.id);
+  const allApps = isEmpresa
+    ? DB.applications.filter(a => myJobs.some(j=>j.id===a.jobId))
+    : DB.applications.filter(a => a.userId === currentUser.id);
+
+  const kpis = [
+    {icon:'📊',val:allApps.length,label:'Total Candidaturas'},
+    {icon:'✅',val:allApps.filter(a=>a.status==='approved').length,label:'Aprovadas'},
+    {icon:'🎯',val:allApps.filter(a=>a.status==='interview').length,label:'Entrevistas'},
+    {icon:'📈',val:allApps.length ? Math.round(allApps.filter(a=>a.status==='approved').length/allApps.length*100)+'%' : '0%',label:'Taxa de Sucesso'},
+  ];
+  document.getElementById('analyticsKPIs').innerHTML = kpis.map(k=>`
+    <div class="kpi-card"><div class="kpi-icon">${k.icon}</div><div class="kpi-val">${k.val}</div><div class="kpi-label">${k.label}</div></div>`).join('');
+  document.getElementById('acTotalApps').textContent = allApps.length;
+
+  ['aChart1','aChart2','aChart3','aChart4','aChart5'].forEach(id => destroyChart(id));
+
+  const months = ['Jan','Fev','Mar','Abr','Mai','Jun'];
+  const monthData = months.map((_,i) => Math.floor(Math.random()*8)+2);
+  charts.aChart1 = new Chart(document.getElementById('aChart1'), {
+    type:'line',
+    data:{labels:months,datasets:[{label:'Candidaturas',data:monthData,borderColor:'#1A472A',backgroundColor:'rgba(26,71,42,0.06)',borderWidth:2,tension:0.4,fill:true,pointBackgroundColor:'#1A472A',pointRadius:4}]},
+    options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{grid:{display:false},ticks:{color:'#6B6B6B',font:{family:'Cabinet Grotesk',size:11}}},y:{grid:{color:'rgba(0,0,0,0.05)'},ticks:{color:'#6B6B6B',font:{family:'Cabinet Grotesk',size:11}}}}}
+  });
+  const sectors = ['Tecnologia','Saúde','Educação','Finanças','Construção','Comércio'];
+  charts.aChart2 = new Chart(document.getElementById('aChart2'), {
+    type:'bar',
+    data:{labels:sectors,datasets:[{label:'Vagas',data:sectors.map(s=>DB.jobs.filter(j=>j.sector===s).length),backgroundColor:['#1A472A','#2D6A4F','#40916C','#52B788','#74C69D','#95D5B2'],borderRadius:6,borderSkipped:false}]},
+    options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{grid:{display:false},ticks:{color:'#6B6B6B',font:{family:'Cabinet Grotesk',size:10}}},y:{grid:{color:'rgba(0,0,0,0.05)'},ticks:{color:'#6B6B6B',font:{family:'Cabinet Grotesk',size:11}}}}}
+  });
+  charts.aChart3 = new Chart(document.getElementById('aChart3'), {
+    type:'bar',
+    data:{labels:sectors,datasets:[{label:'Salário Médio (Kz)',data:[280000,210000,160000,265000,175000,140000],backgroundColor:'rgba(200,153,42,0.15)',borderColor:'#C8992A',borderWidth:2,borderRadius:6,borderSkipped:false}]},
+    options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{grid:{display:false},ticks:{color:'#6B6B6B',font:{family:'Cabinet Grotesk',size:10}}},y:{grid:{color:'rgba(0,0,0,0.05)'},ticks:{color:'#6B6B6B',font:{family:'Cabinet Grotesk',size:11},callback:v=>v>=1000?v/1000+'K':v}}}}
+  });
+  const escLabels = ['Ensino Médio','Técnico Médio','Licenciatura','Mestrado'];
+  charts.aChart4 = new Chart(document.getElementById('aChart4'), {
+    type:'doughnut',
+    data:{labels:escLabels,datasets:[{data:escLabels.map(e=>DB.users.filter(u=>u.tipo==='jovem'&&u.escolaridade===e).length||1),backgroundColor:['#1A472A','#C8992A','#1565C0','#6B2D8B'],borderWidth:0,hoverOffset:6}]},
+    options:{responsive:true,maintainAspectRatio:false,cutout:'60%',plugins:{legend:{position:'right',labels:{color:'#6B6B6B',font:{family:'Cabinet Grotesk',size:10},padding:10,boxWidth:10}}}}
+  });
+  const approved = allApps.filter(a=>a.status==='approved').length;
+  const rejected = allApps.filter(a=>a.status==='rejected').length;
+  const pending = allApps.filter(a=>a.status==='pending').length;
+  const interview = allApps.filter(a=>a.status==='interview').length;
+  charts.aChart5 = new Chart(document.getElementById('aChart5'), {
+    type:'doughnut',
+    data:{labels:['Aprovados','Rejeitados','Pendentes','Entrevista'],datasets:[{data:[approved||1,rejected||1,pending||1,interview||1],backgroundColor:['#1A472A','#C0392B','#C8992A','#1565C0'],borderWidth:0,hoverOffset:6}]},
+    options:{responsive:true,maintainAspectRatio:false,cutout:'60%',plugins:{legend:{position:'right',labels:{color:'#6B6B6B',font:{family:'Cabinet Grotesk',size:10},padding:10,boxWidth:10}}}}
+  });
+}
+
+// ─── PROFILE ──────────────────────────────────────────
+function renderProfile() {
+  const u = currentUser;
+  document.getElementById('profileAvatarLg').textContent = u.avatar;
+  document.getElementById('profileName').textContent = u.nome;
+  document.getElementById('profileRoleText').textContent = u.tipo === 'jovem' ? `Candidato · ${u.cidade}` : `Empresa · ${u.cidade}`;
+  document.getElementById('profileBadge2').textContent = u.tipo === 'jovem' ? (u.escolaridade||'Candidato') : (u.sector||'Empresa');
+  document.getElementById('pNome').value = u.nome;
+  document.getElementById('pEmail').value = u.email;
+
+  const apps = DB.applications.filter(a => a.userId === u.id);
+  document.getElementById('profileStats').innerHTML = [
+    {label:'Candidaturas',val:apps.length},
+    {label:'Aprovações',val:apps.filter(a=>a.status==='approved').length},
+    {label:'Entrevistas',val:apps.filter(a=>a.status==='interview').length},
+    {label:'Membro desde',val:u.createdAt||'2026'},
+  ].map(s=>`<div style="background:var(--bg2);border-radius:var(--r-sm);padding:0.75rem;text-align:center;"><div style="font-family:var(--font-d);font-size:1.5rem;font-style:italic;color:var(--accent2);">${s.val}</div><div style="font-size:0.7rem;color:var(--sub);margin-top:2px;text-transform:uppercase;letter-spacing:0.06em;">${s.label}</div></div>`).join('');
+
+  renderSkills();
+}
+
+function renderSkills() {
+  const skills = currentUser.skills || [];
+  document.getElementById('skillPills').innerHTML = skills.map((s,i) =>
+    `<div class="skill-pill ${i<3?'primary':''}" onclick="removeSkill(${i})" title="Clica para remover">${s} ×</div>`).join('') ||
+    '<div style="color:var(--sub2);font-size:0.82rem;">Adiciona as tuas competências</div>';
+}
+
+function addSkill() {
+  const input = document.getElementById('newSkill');
+  const skill = input.value.trim();
+  if (!skill) return;
+  if (!currentUser.skills) currentUser.skills = [];
+  if (currentUser.skills.includes(skill)) { toast('Competência já adicionada','warning'); return; }
+  currentUser.skills.push(skill);
+  input.value = '';
+  renderSkills();
+  toast(`"${skill}" adicionado!`, 'success');
+}
+
+function removeSkill(idx) {
+  currentUser.skills.splice(idx, 1);
+  renderSkills();
+}
+
+function saveProfile() {
+  currentUser.nome = document.getElementById('pNome').value;
+  currentUser.email = document.getElementById('pEmail').value;
+  currentUser.cidade = document.getElementById('pCidade').value;
+  currentUser.escolaridade = document.getElementById('pEsc').value;
+  currentUser.bio = document.getElementById('pBio').value;
+  currentUser.avatar = currentUser.nome.charAt(0).toUpperCase();
+  buildSidebar();
+  toast('Perfil guardado com sucesso!','success');
+}
+
+// ─── JOB POST ─────────────────────────────────────────
+function submitJob(e) {
+  e.preventDefault();
+  const cargo = document.getElementById('jCargo').value;
+  const sector = document.getElementById('jSector').value;
+  const cidade = document.getElementById('jCidade').value;
+  if (!cargo || !sector || !cidade) { toast('Preenche todos os campos obrigatórios.','error'); return; }
+  const data = {
+    cargo, sector, cidade,
+    empresa: currentUser.nome,
+    tipo: document.getElementById('jTipo').value,
+    escMin: document.getElementById('jEsc').value,
+    salMin: parseInt(document.getElementById('jSalMin').value)||0,
+    salMax: parseInt(document.getElementById('jSalMax').value)||0,
+    desc: document.getElementById('jDesc').value,
+    reqs: document.getElementById('jReqs').value,
+    plano: document.getElementById('jPlano').value,
+    vagas: 1, tags: [sector, cidade],
+  };
+  const res = JobController.create(data);
+  if (res.success) {
+    toast(`Vaga "${cargo}" publicada com sucesso! ✓`, 'success');
+    e.target.reset();
+    setTimeout(() => navigate('jobs'), 800);
+  }
+}
+
+function selectPlan(plan, el) {
+  document.querySelectorAll('.plan-card').forEach(c => c.style.outline = '');
+  el.style.outline = '2px solid var(--accent2)';
+  document.getElementById('jPlano').value = plan;
+  currentPlan = plan;
+  toast(`Plano "${plan}" seleccionado.`);
+}
+
+// ─── AUTH HANDLERS ────────────────────────────────────
+let selectedUserType = 'jovem';
+
+function selectUserType(type, el) {
+  document.querySelectorAll('.uts-option').forEach(o => o.classList.remove('selected'));
+  el.classList.add('selected');
+  selectedUserType = type;
+  document.getElementById('regUserType').value = type;
+}
+
+function switchAuthTab(tab) {
+  document.querySelectorAll('.auth-tab').forEach(t => t.classList.remove('active'));
+  document.querySelectorAll('.auth-form').forEach(f => f.classList.remove('active'));
+  event.target.classList.add('active');
+  document.getElementById(tab === 'login' ? 'loginForm' : 'registerForm').classList.add('active');
+}
+
+function handleLogin(e) {
+  e.preventDefault();
+  const btn = document.getElementById('loginBtn');
+  btn.textContent = 'A entrar...'; btn.classList.add('loading');
+  setTimeout(() => {
+    const res = AuthController.login(document.getElementById('loginEmail').value, document.getElementById('loginPass').value);
+    btn.textContent = 'Entrar na plataforma →'; btn.classList.remove('loading');
+    if (res.error) { toast(res.error,'error'); return; }
+    launchApp();
+  }, 800);
+}
+
+function handleRegister(e) {
+  e.preventDefault();
+  const btn = document.getElementById('registerBtn');
+  btn.textContent = 'A criar conta...'; btn.classList.add('loading');
+  setTimeout(() => {
+    const res = AuthController.register({
+      nome: document.getElementById('regNome').value,
+      email: document.getElementById('regEmail').value,
+      pass: document.getElementById('regPass').value,
+      tipo: document.getElementById('regUserType').value,
+      cidade: document.getElementById('regCidade').value,
+    });
+    btn.textContent = 'Criar conta gratuita →'; btn.classList.remove('loading');
+    if (res.error) { toast(res.error,'error'); return; }
+    toast('Conta criada com sucesso! Bem-vindo(a) 🎉','success');
+    launchApp();
+  }, 1000);
+}
+
+function demoLogin(tipo) {
+  const demos = {jovem:{email:'ana@demo.com',pass:'demo1234'}, empresa:{email:'empresa@demo.com',pass:'demo1234'}};
+  document.getElementById('loginEmail').value = demos[tipo].email;
+  document.getElementById('loginPass').value = demos[tipo].pass;
+  const res = AuthController.login(demos[tipo].email, demos[tipo].pass);
+  if (res.success) {
+    toast(`Entrou como demo ${tipo === 'jovem' ? 'Jovem' : 'Empresa'} ✓`, 'success');
+    setTimeout(launchApp, 400);
+  }
+}
+
+function launchApp() {
+  showPage('app');
+  buildSidebar();
+  navigate('dashboard');
+}
+
+function handleLogout() {
+  AuthController.logout();
+  ['dashChart1','dashChart2','dashChart3','aChart1','aChart2','aChart3','aChart4','aChart5'].forEach(destroyChart);
+  showPage('auth');
+  toast('Sessão terminada.');
+}
+
+// ─── UTILITIES ────────────────────────────────────────
+function destroyChart(id) {
+  if (charts[id]) { charts[id].destroy(); delete charts[id]; }
+}
+
+function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+function openPremium() { document.getElementById('premiumModal').classList.add('open'); }
+
+function showNotifications() {
+  const myNotifs = DB.notifications.filter(n => n.userId === currentUser.id);
+  const icons = {apply:'📥',approved:'✅',rejected:'❌',interview:'🎯',new:'🆕'};
+  document.getElementById('notifList').innerHTML = myNotifs.length
+    ? myNotifs.map(n => `
+      <div style="display:flex;gap:0.75rem;padding:0.85rem 0;border-bottom:1px solid var(--border);">
+        <div style="font-size:1.2rem;">${icons[n.type]||'🔔'}</div>
+        <div><div style="font-size:0.85rem;line-height:1.4;">${n.text}</div><div style="font-size:0.72rem;color:var(--sub2);margin-top:3px;">${n.time}</div></div>
+      </div>`).join('')
+    : '<div style="text-align:center;padding:2rem;color:var(--sub);">Sem notificações.</div>';
+  DB.notifications.filter(n=>n.userId===currentUser.id).forEach(n=>n.read=true);
+  document.getElementById('notifDot').style.display='none';
+  document.getElementById('notifModal').classList.add('open');
+}
+
+function updateCharCount(el, countId, max) {
+  document.getElementById(countId).textContent = el.value.length;
+}
+
+function exportCSV() {
+  const myJobs = DB.jobs.filter(j => j.empresaId === currentUser.id);
+  const apps = DB.applications.filter(a => myJobs.some(j=>j.id===a.jobId));
+  const rows = [['ID','Candidato','Email','Vaga','Empresa','Data','Estado']];
+  apps.forEach(a => {
+    const u = DB.users.find(u=>u.id===a.userId);
+    const j = DB.jobs.find(j=>j.id===a.jobId);
+    rows.push([a.id,u?.nome,u?.email,j?.cargo,j?.empresa,a.appliedAt,a.status]);
+  });
+  const csv = rows.map(r=>r.join(',')).join('\n');
+  const blob = new Blob([csv],{type:'text/csv'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'candidaturas_empregojovem.csv';
+  a.click();
+  toast('CSV exportado com sucesso! ⬇','success');
+}
+
+function toggleSidebar() {
+  document.getElementById('appSidebar').classList.toggle('open');
+}
+
+function handleSearch() {
+  const q = document.getElementById('globalSearch').value;
+  if (document.getElementById('screen-jobs').classList.contains('active')) {
+    document.getElementById('jobSearch').value = q;
+    renderJobs();
+  }
+}
+
+// Close modals on overlay click
+document.querySelectorAll('.modal-overlay').forEach(overlay => {
+  overlay.addEventListener('click', e => { if(e.target===overlay) overlay.classList.remove('open'); });
+});
+
+// ─── BOOT SEQUENCE ────────────────────────────────────
+(function boot() {
+  let progress = 0;
+  const bar = document.getElementById('loaderBar');
+  const interval = setInterval(() => {
+    progress += Math.random() * 18 + 5;
+    if (progress >= 100) { progress = 100; clearInterval(interval); }
+    bar.style.width = Math.min(progress,100) + '%';
+  }, 120);
+  setTimeout(() => {
+    document.getElementById('loader').classList.add('out');
+    setTimeout(() => {
+      document.getElementById('loader').style.display = 'none';
+      showPage('auth');
+    }, 600);
+  }, 1800);
+})();
+</script>
+</body>
+</html>
